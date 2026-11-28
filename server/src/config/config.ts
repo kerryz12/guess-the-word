@@ -10,8 +10,5 @@ export const config = {
   geminiApiKey: process.env.GEMINI_API_KEY?.trim(),
   geminiApiUrl:
     "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-  wordsFilePath:
-    process.env.NODE_ENV === "production"
-      ? path.join(__dirname, "../../src/words.json")
-      : path.join(__dirname, "../words.json"),
+  wordsFilePath: path.join(__dirname, "../../src/words.json"),
 };

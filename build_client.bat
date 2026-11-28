@@ -1,3 +1,2 @@
-cd client || exit /b
-
-npm run build
+@echo off
+call npm --prefix "%~dp0client" run build

@@ -20,8 +20,7 @@ COPY server/package*.json ./server/
 WORKDIR /app/server
 RUN npm install
 
-# Copy frontend build from builder stage to the server's client directory
-COPY --from=builder /app/client/dist ./client
+COPY --from=builder /app/client/dist /app/client/dist
 
 # Copy server source code and build it
 COPY server/ .

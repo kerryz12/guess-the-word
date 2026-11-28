@@ -15,6 +15,7 @@ import "./config/passport";
 
 const app = express();
 const PgSessionStore = pgSession(session);
+const clientDir = path.join(__dirname, "../../client/dist");
 
 if (process.env.NODE_ENV === "production") {
   app.set("trust proxy", 1);
@@ -41,7 +42,10 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 
-app.use(express.static(path.join(__dirname, "../client")));
+app.use(express.static(clientDir));
+app.get("/assets/*", (_req, res) => {
+  res.sendStatus(404);
+});
 
 app.use("/auth", authRoutes);
 app.use("/api/profile", profileRoutes);
@@ -49,7 +53,7 @@ app.use("/api/game", gameRoutes);
 app.use("/api/stats", statRoutes);
 
 app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "../client", "index.html"));
+  res.sendFile(path.join(clientDir, "index.html"));
 });
 
 app.use(errorHandler);

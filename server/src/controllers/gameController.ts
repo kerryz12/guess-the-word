@@ -1,33 +1,17 @@
 import { Request, Response } from "express";
 import axios from "axios";
 import cron from "node-cron";
-import path from "path";
 import fs from "fs";
 import { config } from "../config/config";
 
 let currentWord = "";
 
 function selectWordForToday(): string {
-  const isProduction = process.env.NODE_ENV === "production";
-  const filePath = isProduction
-    ? path.join(__dirname, "../../src/words.json")
-    : path.join(__dirname, "../words.json");
-
-  const words = JSON.parse(fs.readFileSync(filePath, "utf-8")).words;
-  const today = new Date();
-  const index =
-    (today.getFullYear() * 366 + today.getMonth() * 31 + today.getDate()) %
-    words.length;
-  return words[index];
+  return getWordForDate(new Date());
 }
 
 function getWordForDate(date: Date): string {
-  const isProduction = process.env.NODE_ENV === "production";
-  const filePath = isProduction
-    ? path.join(__dirname, "../../src/words.json")
-    : path.join(__dirname, "../words.json");
-
-  const words = JSON.parse(fs.readFileSync(filePath, "utf-8")).words;
+  const words = JSON.parse(fs.readFileSync(config.wordsFilePath, "utf-8")).words;
   const index =
     (date.getFullYear() * 366 + date.getMonth() * 31 + date.getDate()) %
     words.length;

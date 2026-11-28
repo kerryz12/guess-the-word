@@ -1,3 +1,3 @@
-CALL build.bat
-
-cd .. && cd server && npm run build && node dist/app.js
+@echo off
+call "%~dp0build.bat" || exit /b 1
+call npm --prefix "%~dp0." start
