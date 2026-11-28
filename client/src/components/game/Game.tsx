@@ -151,6 +151,12 @@ const Game = () => {
         credentials: "include",
       });
       const data = await response.json();
+      if (!response.ok) {
+        setAnswer(
+          data.error || "An error occurred while processing your request"
+        );
+        return;
+      }
       setAnswer(data.answer);
       setGuesses((prevGuesses) => prevGuesses + 1);
       setQuestion("");
@@ -327,7 +333,7 @@ const Game = () => {
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
           <CardTitle className="card-title">Ask Questions</CardTitle>
           <div className="flex items-center space-x-2">
-            <span>{isGemini ? "Asking Gemini" : "Asking Llama"}</span>
+            <span>{isGemini ? "Asking Gemini" : "Asking Groq"}</span>
             <Switch
               id="gemini-switch"
               checked={isGemini}

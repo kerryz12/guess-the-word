@@ -85,11 +85,7 @@ export const getUserStats = async (req: any, res: any) => {
         [user_id]
       );
 
-      if (result.rows.length === 0) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      const stats = result.rows[0];
+      const stats = result.rows[0] ?? { wins: 0, streak: 0, max_streak: 0 };
 
       res.status(200).json({ stats });
     }

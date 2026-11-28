@@ -1,36 +1,85 @@
 import { Request, Response } from "express";
 import { pool } from "../config/database";
+import type { User } from "../models/user";
+
+const completionsPerPage = 10;
 
 export const getProfile = async (req: Request, res: Response) => {
-  if (req.isAuthenticated()) {
-    const user_id = (req.user as any).google_id;
-    try {
-      const result = await pool.query(
-        `SELECT * FROM users WHERE google_id=$1::varchar`,
-        [user_id]
-      );
-      const {
-        username,
-        profile_picture,
-        display_name,
-        email,
-        bio,
-        public_posts,
-      } = result.rows[0];
-      res.json({
-        username,
-        profilePicture: profile_picture,
-        displayName: display_name,
-        email,
-        bio,
-        publicPosts: public_posts,
-        isAuthenticated: true,
-      });
-    } catch (err) {
-      res.status(500).json({ message: "Internal server error" });
+  const userId = (req.user as User).google_id;
+  const { before } = req.query;
+
+  if (
+    before !== undefined &&
+    (typeof before !== "string" ||
+      !/^[1-9]\d*$/.test(before) ||
+      Number(before) > 2147483647)
+  ) {
+    res.status(400).json({ message: "Invalid completion cursor" });
+    return;
+  }
+
+  res.set("Cache-Control", "no-store");
+
+  try {
+    const result = await pool.query(
+      `SELECT u.username, u.profile_picture, u.display_name, u.email, u.bio, u.public_posts,
+              COALESCE(s.wins, 0) AS wins,
+              CASE
+                WHEN s.last_played::date >= (NOW() AT TIME ZONE 'UTC')::date - 1
+                THEN COALESCE(s.streak, 0)
+                ELSE 0
+              END AS streak,
+              COALESCE(s.max_streak, 0) AS best_streak
+       FROM users u
+       LEFT JOIN stats s ON s.user_id = u.google_id
+       WHERE u.google_id = $1`,
+      [userId]
+    );
+    const profile = result.rows[0];
+
+    if (!profile) {
+      res.status(404).json({ message: "User not found" });
+      return;
     }
-  } else {
-    res.json({ isAuthenticated: false });
+
+    const { rows } = await pool.query(
+      `SELECT c.id, TO_CHAR(c.date, 'YYYY-MM-DD') AS date, c.guesses,
+              EXTRACT(EPOCH FROM c."time")::double precision AS "timeSeconds"
+       FROM completions c
+       WHERE c.user_id = $1
+         AND ($2::integer IS NULL OR
+              (COALESCE(c.date, '-infinity'::timestamp), c.id) <
+              (SELECT COALESCE(date, '-infinity'::timestamp), id
+               FROM completions
+               WHERE user_id = $1 AND id = $2))
+       ORDER BY COALESCE(c.date, '-infinity'::timestamp) DESC, c.id DESC
+       LIMIT $3`,
+      [userId, before ?? null, completionsPerPage + 1]
+    );
+    const completions = rows.slice(0, completionsPerPage);
+
+    res.json({
+      username: profile.username,
+      profilePicture: profile.profile_picture,
+      displayName: profile.display_name,
+      email: profile.email,
+      bio: profile.bio,
+      publicPosts: profile.public_posts,
+      isAuthenticated: true,
+      stats: {
+        wins: profile.wins,
+        streak: profile.streak,
+        bestStreak: profile.best_streak,
+      },
+      completions,
+      nextCursor:
+        rows.length > completionsPerPage
+          ? completions[completions.length - 1].id
+          : null,
+    });
+  } catch (err) {
+    console.error("Error fetching profile:", err);
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 

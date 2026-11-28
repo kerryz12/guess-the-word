@@ -166,7 +166,7 @@ function Navbar() {
               <DropdownMenuGroup>
                 <DropdownMenuItem
                   className="cursor-pointer"
-                  onClick={() => redirectUser("profile")}
+                  onClick={() => redirectUser("/profile")}
                 >
                   <User className="mr-2 h-4 w-4" />
                   <span>Profile</span>
