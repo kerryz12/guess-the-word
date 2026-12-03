@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Clock, Hash, Keyboard, Terminal, X } from "lucide-react";
-import capybara from "@/assets/capybara.png";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import Confetti from "react-confetti";
@@ -308,7 +307,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
               aria-label="Yes or no question"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Is it alive?"
+              placeholder="Ask a yes/no question..."
               className="h-11 min-w-0 text-base"
               disabled={questionLocked}
               maxLength={64}
@@ -327,23 +326,18 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
               <Terminal size={15} aria-hidden="true" />
               Reply
             </h3>
-            <div className="question-reply-body">
-              <div className="question-reply-mascot" aria-hidden="true">
-                <img src={capybara} alt="" width={60} height={48} />
-              </div>
-              <p className="question-reply-message" data-empty={!answer && !loadingReply} role="status">
-                {loadingReply && (
-                  <span className="question-reply-loader" aria-hidden="true">
-                    <span />
-                    <span />
-                    <span />
-                  </span>
-                )}
-                <span>
-                  {loadingReply ? "Waiting for a reply…" : answer || "Replies will appear here."}
+            <p className="question-reply-message" data-empty={!answer && !loadingReply} role="status">
+              {loadingReply && (
+                <span className="question-reply-loader" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
                 </span>
-              </p>
-            </div>
+              )}
+              <span>
+                {loadingReply ? "Waiting for a reply…" : answer || "Replies will appear here."}
+              </span>
+            </p>
           </section>
         </section>
 
