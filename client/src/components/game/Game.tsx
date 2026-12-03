@@ -1,9 +1,18 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
 import { Clock, Hash, Keyboard, Terminal, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import Confetti from "react-confetti";
 import "./Game.css";
+
+type QuestionTurn = {
+  question: string;
+  reply: string;
+  failed: boolean;
+};
+
+const starterQuestion = "Is it alive?";
+const questionError = "Couldn't get a reply. Try asking again.";
 
 async function fetchGameDate(signal: AbortSignal) {
   try {
@@ -25,8 +34,9 @@ async function fetchGameDate(signal: AbortSignal) {
 
 const Game = ({ isPlaying }: { isPlaying: boolean }) => {
   const [question, setQuestion] = useState("");
+  const [questionTurns, setQuestionTurns] = useState<QuestionTurn[]>([]);
+  const [pendingQuestion, setPendingQuestion] = useState("");
   const [guess, setGuess] = useState("");
-  const [answer, setAnswer] = useState("");
   const [guessFeedback, setGuessFeedback] = useState("");
   const [guesses, setGuesses] = useState(0);
   const [time, setTime] = useState(0);
@@ -35,25 +45,29 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
   const [showConfetti, setShowConfetti] = useState(false);
   const [shake, setShake] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [loadingReply, setLoadingReply] = useState(false);
   const [serverDate, setServerDate] = useState("");
   const [isGemini, setIsGemini] = useState(true);
   const [showGuessInput, setShowGuessInput] = useState(false);
   const questionInput = useRef<HTMLInputElement>(null);
-  const questionPending = useRef(false);
-  const restoreQuestionFocus = useRef(false);
+  const questionRequest = useRef<AbortController | null>(null);
+  const transcript = useRef<HTMLDivElement>(null);
+  const followTranscript = useRef(true);
   const makeGuessButton = useRef<HTMLButtonElement>(null);
   const loadedDate = useRef("");
-  const questionLocked = isLoading || isGameOver || loadingReply;
+  const questionLocked = isLoading || isGameOver;
+  const canAsk = !questionLocked && !pendingQuestion && question.trim().length > 0;
+  const displayedTurns = pendingQuestion
+    ? [...questionTurns, { question: pendingQuestion, reply: "Thinking…", failed: false }]
+    : questionTurns;
 
   const resetGame = useCallback(() => {
     setQuestion("");
+    setQuestionTurns([]);
     setGuess("");
     setGuesses(0);
     setTime(0);
     setIsGameOver(false);
     setSolvedWord("");
-    setAnswer("");
     setGuessFeedback("");
     setShowGuessInput(false);
     localStorage.removeItem("gameState");
@@ -68,9 +82,10 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
       savedDate: serverDate,
       lastSolvedDate: serverDate,
       showGuessInput,
+      questionTurns,
     };
     localStorage.setItem("gameState", JSON.stringify(gameState));
-  }, [guesses, time, isGameOver, solvedWord, serverDate, showGuessInput]);
+  }, [guesses, time, isGameOver, solvedWord, serverDate, showGuessInput, questionTurns]);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -82,6 +97,10 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
       if (controller.signal.aborted) return;
 
       if (loadedDate.current !== currentDate) {
+        questionRequest.current?.abort();
+        questionRequest.current = null;
+        setPendingQuestion("");
+        followTranscript.current = true;
         loadedDate.current = currentDate;
         setServerDate(currentDate);
 
@@ -91,11 +110,21 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
             saved &&
             new Date(saved.savedDate).toDateString() === new Date(currentDate).toDateString()
           ) {
+            const savedTurns: unknown = saved.questionTurns;
             setGuesses(saved.guesses);
             setTime(saved.time);
             setIsGameOver(saved.isGameOver);
             setSolvedWord(saved.solvedWord);
             setShowGuessInput(saved.showGuessInput ?? false);
+            setQuestionTurns(
+              Array.isArray(savedTurns)
+                ? savedTurns.filter((turn): turn is QuestionTurn =>
+                    typeof turn?.question === "string" &&
+                    typeof turn.reply === "string" &&
+                    typeof turn.failed === "boolean"
+                  )
+                : []
+            );
           } else {
             resetGame();
           }
@@ -123,47 +152,61 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
     return () => clearInterval(timer);
   }, [isPlaying, isGameOver, isLoading]);
 
-  useEffect(() => {
-    if (loadingReply || !restoreQuestionFocus.current) return;
-    restoreQuestionFocus.current = false;
-    if (isPlaying && !questionLocked && document.activeElement === document.body) {
-      questionInput.current?.focus({ preventScroll: true });
+  useEffect(() => () => questionRequest.current?.abort(), []);
+
+  useLayoutEffect(() => {
+    const log = transcript.current;
+    if (isPlaying && log && followTranscript.current) {
+      log.scrollTop = log.scrollHeight;
     }
-  }, [isPlaying, loadingReply, questionLocked]);
+  }, [isPlaying, pendingQuestion, questionTurns]);
 
   const handleQuestionSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (questionLocked || questionPending.current) return;
+    if (!canAsk || questionRequest.current) return;
 
-    questionPending.current = true;
-    restoreQuestionFocus.current = e.currentTarget.contains(document.activeElement);
-    setLoadingReply(true);
+    const submittedQuestion = question.trim();
+    const request = new AbortController();
+    questionRequest.current = request;
+    followTranscript.current = true;
+    setPendingQuestion(submittedQuestion);
+    setQuestion("");
+    questionInput.current?.focus({ preventScroll: true });
     const endpoint = isGemini ? "/api/game/askGemini" : "/api/game/ask";
+    let reply = questionError;
+    let answered = false;
     try {
       const response = await fetch(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify({ question: submittedQuestion }),
         credentials: "include",
+        signal: request.signal,
       });
       const data = await response.json();
-      if (!response.ok) {
-        setAnswer(
-          data.error || "An error occurred while processing your request"
-        );
-        return;
+      if (response.ok && typeof data?.answer === "string" && data.answer.trim()) {
+        reply = data.answer;
+        answered = true;
+      } else if (!response.ok && typeof data?.error === "string" && data.error.trim()) {
+        reply = data.error;
       }
-      setAnswer(data.answer);
-      setGuesses((prevGuesses) => prevGuesses + 1);
-      setQuestion("");
     } catch (error) {
-      console.error("Error:", error);
-      setAnswer("An error occurred while processing your request");
-    } finally {
-      questionPending.current = false;
-      setLoadingReply(false);
+      if (!request.signal.aborted) console.error("Error asking a question:", error);
+    }
+
+    if (request.signal.aborted) return;
+    questionRequest.current = null;
+    setPendingQuestion("");
+    setQuestionTurns((turns) => [
+      ...turns,
+      { question: submittedQuestion, reply, failed: !answered },
+    ]);
+    if (answered) {
+      setGuesses((prevGuesses) => prevGuesses + 1);
+    } else {
+      setQuestion((draft) => draft || submittedQuestion);
     }
   };
 
@@ -274,8 +317,11 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
       <div className="game-workspace">
         <section className="question-panel" aria-labelledby="question-title">
           <header className="question-header">
-            <h2 id="question-title">Ask a question</h2>
-            <fieldset className="question-models" disabled={questionLocked}>
+            <h2 id="question-title">
+              <Terminal size={17} aria-hidden="true" />
+              Ask the AI
+            </h2>
+            <fieldset className="question-models" disabled={questionLocked || !!pendingQuestion}>
               <legend className="sr-only">Answering model</legend>
               <label>
                 <input
@@ -300,45 +346,80 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
             </fieldset>
           </header>
 
-          <form onSubmit={handleQuestionSubmit} className="question-form">
-            <Input
-              ref={questionInput}
-              type="text"
-              aria-label="Yes or no question"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask a yes/no question..."
-              className="h-11 min-w-0 text-base"
-              disabled={questionLocked}
-              maxLength={64}
-            />
-            <Button
-              type="submit"
-              className="h-11"
-              disabled={questionLocked}
+          <div className="question-console crt-display">
+            <div
+              ref={transcript}
+              className="question-transcript"
+              role="log"
+              aria-label="Questions and replies"
+              aria-relevant="additions text"
+              tabIndex={displayedTurns.length > 0 ? 0 : undefined}
+              onScroll={(e) => {
+                const log = e.currentTarget;
+                followTranscript.current = log.scrollHeight - log.scrollTop - log.clientHeight <= 8;
+              }}
             >
-              {loadingReply ? "Waiting" : "Ask"}
-            </Button>
-          </form>
-
-          <section className="question-reply crt-display" aria-labelledby="reply-title">
-            <h3 id="reply-title" className="question-reply-title">
-              <Terminal size={15} aria-hidden="true" />
-              Reply
-            </h3>
-            <p className="question-reply-message" data-empty={!answer && !loadingReply} role="status">
-              {loadingReply && (
-                <span className="question-reply-loader" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </span>
+              {displayedTurns.length > 0 && (
+                <ol className="question-turns">
+                  {displayedTurns.map((turn, index) => (
+                    <li className="question-turn" key={index}>
+                      <p className="question-line">
+                        <span className="question-prompt" aria-hidden="true">&gt;</span>
+                        <span><span className="sr-only">You: </span>{turn.question}</span>
+                      </p>
+                      <p
+                        className="question-line question-answer"
+                        data-pending={!!pendingQuestion && index === questionTurns.length}
+                      >
+                        {turn.failed ? (
+                          <span className="question-prompt">
+                            <span aria-hidden="true">!</span><span className="sr-only">Error: </span>
+                          </span>
+                        ) : <span className="question-prompt">AI</span>}
+                        <span>{turn.reply}</span>
+                      </p>
+                    </li>
+                  ))}
+                </ol>
               )}
-              <span>
-                {loadingReply ? "Waiting for a reply…" : answer || "Replies will appear here."}
-              </span>
-            </p>
-          </section>
+            </div>
+
+            {!questionLocked && displayedTurns.length === 0 && (
+              <div className="question-starter">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-11 whitespace-normal"
+                  onClick={() => {
+                    setQuestion(starterQuestion);
+                    questionInput.current?.focus({ preventScroll: true });
+                  }}
+                >
+                  Try “{starterQuestion}”
+                </Button>
+              </div>
+            )}
+
+            <form onSubmit={handleQuestionSubmit} className="question-form">
+              <span className="question-prompt" aria-hidden="true">&gt;</span>
+              <Input
+                ref={questionInput}
+                type="text"
+                aria-label="Yes or no question"
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                placeholder={isGameOver ? "Puzzle solved" : "Ask a question…"}
+                className="h-11 min-w-0 border-transparent bg-transparent px-0 text-base"
+                disabled={questionLocked}
+                enterKeyHint="send"
+                maxLength={64}
+                autoComplete="off"
+              />
+              <Button type="submit" className="h-11" disabled={!canAsk}>
+                Ask
+              </Button>
+            </form>
+          </div>
         </section>
 
         <section className="terminal-frame mystery-panel" aria-labelledby="mystery-title">
