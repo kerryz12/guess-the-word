@@ -1,25 +1,15 @@
-import React, { useState, useEffect, useCallback } from "react";
-import {
-  FileQuestion,
-  Clock,
-  MessageSquare,
-  Send,
-  MessageCircleQuestion,
-  Lightbulb,
-  X,
-} from "lucide-react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { Clock, Hash, Keyboard, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Confetti from "react-confetti";
-import { Loader } from "..";
 import "./Game.css";
 
 const Game = () => {
   const [question, setQuestion] = useState("");
   const [guess, setGuess] = useState("");
   const [answer, setAnswer] = useState("");
+  const [guessFeedback, setGuessFeedback] = useState("");
   const [guesses, setGuesses] = useState(0);
   const [time, setTime] = useState(0);
   const [isGameOver, setIsGameOver] = useState(false);
@@ -32,6 +22,7 @@ const Game = () => {
   const [serverDate, setServerDate] = useState("");
   const [isGemini, setIsGemini] = useState(false);
   const [showGuessInput, setShowGuessInput] = useState(false);
+  const makeGuessButton = useRef<HTMLButtonElement>(null);
 
   const fetchServerDateTime = async () => {
     try {
@@ -58,6 +49,7 @@ const Game = () => {
     setIsGameOver(false);
     setSolvedWord("");
     setAnswer("");
+    setGuessFeedback("");
     setShowGuessInput(false);
     localStorage.removeItem("gameState");
   }, []);
@@ -133,10 +125,6 @@ const Game = () => {
     return () => clearInterval(timer);
   }, [isGameOver, isLoading]);
 
-  const handleToggle = (checked: boolean) => {
-    setIsGemini(checked);
-  };
-
   const handleQuestionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoadingReply(true);
@@ -181,23 +169,25 @@ const Game = () => {
       });
       const data = await response.json();
       if (data.correct) {
-        setAnswer("Congratulations! You guessed the word correctly!");
+        setGuessFeedback("You guessed the word correctly!");
         setIsGameOver(true);
         setSolvedWord(guess);
-        setShowConfetti(true);
+        setShowConfetti(
+          !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        );
         setJump(true);
         setGuess("");
         setTimeout(() => setShowConfetti(false), 10000);
         setTimeout(() => setJump(false), 2000);
         updateUserStats(guesses + 1);
       } else {
-        setAnswer("Sorry, that's not the correct word. Keep guessing!");
+        setGuessFeedback("That's not the correct word. Keep guessing!");
         triggerShake();
       }
       setGuesses((prevGuesses) => prevGuesses + 1);
     } catch (error) {
       console.error("Error:", error);
-      setAnswer("An error occurred while processing your guess.");
+      setGuessFeedback("An error occurred while processing your guess.");
     }
   };
 
@@ -236,131 +226,161 @@ const Game = () => {
     return `${minutes}:${remainingSeconds < 10 ? "0" : ""}${remainingSeconds}`;
   };
 
-  const toggleGuessInput = () => {
-    setShowGuessInput((prev) => !prev);
+  const closeGuessInput = () => {
+    setShowGuessInput(false);
+    requestAnimationFrame(() => makeGuessButton.current?.focus());
   };
 
   return (
     <div className="game-container">
-      {showConfetti && <Confetti />}
-      <div className="card-row">
-        <Card className="card-half">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-            <CardTitle className="card-title">Guesses</CardTitle>
-            <MessageSquare className="h-6 w-6 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="stats-value">{guesses}</div>
-          </CardContent>
-        </Card>
+      {showConfetti && (
+        <Confetti
+          className="game-confetti"
+          colors={["#8c8c8c", "#b3b3b3", "#d9d9d9", "#ffffff"]}
+          style={{ position: "fixed" }}
+        />
+      )}
 
-        <Card className="card-half">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-            <CardTitle className="card-title">Time</CardTitle>
-            <Clock className="h-6 w-6 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="stats-value">{formatTime(time)}</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card className="mb-6">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-          <CardTitle className="card-title">Mystery Word</CardTitle>
-          <FileQuestion className="h-6 w-6 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div
-            className={`mystery-word ${shake ? "shake" : ""} ${
-              jump ? "jump" : ""
-            }`}
-            style={{
-              color: isGameOver ? "green" : "",
-            }}
-          >
-            {isGameOver ? solvedWord : "?"}
+      <header className="game-header">
+        <div>
+          <h1>Daily puzzle</h1>
+          <p>Ask yes/no questions to find the mystery word.</p>
+        </div>
+        <dl className="game-metrics">
+          <div className="game-metric">
+            <dt>
+              Guesses <Hash size={15} aria-hidden="true" />
+            </dt>
+            <dd>{guesses}</dd>
           </div>
+          <div className="game-metric">
+            <dt>
+              Time <Clock size={15} aria-hidden="true" />
+            </dt>
+            <dd>{formatTime(time)}</dd>
+          </div>
+        </dl>
+      </header>
 
-          {!isGameOver && (
-            <div className="mt-4 flex justify-center">
-              {!showGuessInput ? (
-                <Button
-                  onClick={toggleGuessInput}
-                  variant="outline"
-                  className="make-guess-button"
-                >
-                  <Lightbulb className="mr-2 h-5 w-5" />
-                  Make a Guess
-                </Button>
-              ) : (
-                <div className="guess-input-container">
-                  <form
-                    onSubmit={handleGuessSubmit}
-                    className="form-container mt-4 w-full"
+      <section className="mystery-panel" aria-labelledby="mystery-title">
+        <header className="mystery-header">
+          <h2 id="mystery-title">Mystery word</h2>
+          <p className="mystery-status" data-solved={isGameOver}>
+            {isGameOver ? "Solved" : "Unsolved"}
+          </p>
+        </header>
+
+        <div className="mystery-screen">
+          <div className="mystery-screen-content">
+            <p
+              className={`mystery-word ${shake ? "shake" : ""} ${jump ? "jump" : ""}`}
+              data-solved={isGameOver}
+              aria-hidden={!isGameOver}
+            >
+              {isGameOver ? solvedWord : "?"}
+            </p>
+
+            {!isGameOver && (
+              showGuessInput ? (
+                <form onSubmit={handleGuessSubmit} className="guess-form">
+                  <Input
+                    type="text"
+                    aria-label="Your guess"
+                    value={guess}
+                    onChange={(e) => setGuess(e.target.value)}
+                    placeholder="Enter your guess"
+                    className="h-11 min-w-0 text-base"
+                    maxLength={16}
+                    autoFocus
+                  />
+                  <Button type="submit" className="h-11">
+                    Guess
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-11"
+                    aria-label="Close guess input"
+                    onClick={closeGuessInput}
                   >
-                    <div className="guess-word-container">
-                      <Input
-                        type="text"
-                        value={guess}
-                        onChange={(e) => setGuess(e.target.value)}
-                        placeholder="Guess the word..."
-                        className="input-field"
-                        maxLength={16}
-                        autoFocus
-                      />
-                      <Button type="submit" className="button">
-                        Guess <Send className="ml-2 h-5 w-5" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={toggleGuessInput}
-                        className="button-close"
-                      >
-                        <X className="h-5 w-5" />
-                      </Button>
-                    </div>
-                  </form>
-                </div>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                    <X size={18} aria-hidden="true" />
+                  </Button>
+                </form>
+              ) : (
+                <Button
+                  ref={makeGuessButton}
+                  type="button"
+                  variant="outline"
+                  className="h-11 gap-2"
+                  onClick={() => setShowGuessInput(true)}
+                >
+                  <Keyboard size={17} aria-hidden="true" />
+                  Make a guess
+                </Button>
+              )
+            )}
 
-      <Card className="my-0">
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-          <CardTitle className="card-title">Ask Questions</CardTitle>
-          <div className="flex items-center space-x-2">
-            <span>{isGemini ? "Asking Gemini" : "Asking Groq"}</span>
-            <Switch
-              id="gemini-switch"
-              checked={isGemini}
-              onCheckedChange={handleToggle}
-            />
+            <p className="guess-feedback" role="status">
+              {guessFeedback}
+            </p>
           </div>
-        </CardHeader>
-        <CardContent className="card-content">
-          {loadingReply ? <Loader /> : <p>{answer}</p>}
-        </CardContent>
-        <form onSubmit={handleQuestionSubmit} className="form-container">
-          <div className="ask-question-container">
-            <Input
-              type="text"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask a yes/no question..."
-              className="input-field"
-              disabled={isGameOver}
-              maxLength={64}
-            />
-            <Button type="submit" className="button" disabled={isGameOver}>
-              Ask <MessageCircleQuestion className="ml-2 h-5 w-5" />
-            </Button>
-          </div>
+        </div>
+      </section>
+
+      <section className="question-panel" aria-labelledby="question-title">
+        <header className="question-header">
+          <h2 id="question-title">Ask a question</h2>
+          <fieldset className="question-models">
+            <legend className="sr-only">Answering model</legend>
+            <label>
+              <input
+                className="sr-only"
+                type="radio"
+                name="answering-model"
+                checked={!isGemini}
+                onChange={() => setIsGemini(false)}
+              />
+              <span>Groq</span>
+            </label>
+            <label>
+              <input
+                className="sr-only"
+                type="radio"
+                name="answering-model"
+                checked={isGemini}
+                onChange={() => setIsGemini(true)}
+              />
+              <span>Gemini</span>
+            </label>
+          </fieldset>
+        </header>
+
+        <div className="question-reply" data-empty={!answer || loadingReply}>
+          <span aria-hidden="true">&gt;</span>
+          <p role="status">
+            {loadingReply
+              ? "Waiting for a reply…"
+              : answer || "Replies will appear here."}
+          </p>
+        </div>
+
+        <form onSubmit={handleQuestionSubmit} className="question-form">
+          <Input
+            type="text"
+            aria-label="Yes or no question"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Can you hold it?"
+            className="h-11 min-w-0 text-base"
+            disabled={isGameOver}
+            maxLength={64}
+          />
+          <Button type="submit" className="h-11 px-6" disabled={isGameOver}>
+            Ask
+          </Button>
         </form>
-      </Card>
+      </section>
     </div>
   );
 };

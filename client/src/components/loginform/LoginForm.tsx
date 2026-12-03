@@ -5,7 +5,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -55,10 +54,10 @@ export default function LoginForm() {
 
   return (
     <div className="login-container">
-      <Card className="mx-auto max-w-lg p-6">
+      <Card className="mx-auto max-w-lg">
         <CardHeader>
-          <CardTitle className="text-xl">Sign in</CardTitle>
-          <CardDescription className="text-lg">
+          <h1 className="[font-family:var(--font-display)] text-4xl font-semibold">Sign in</h1>
+          <CardDescription className="text-base">
             Enter your account details below to sign in.
           </CardDescription>
         </CardHeader>
@@ -78,11 +77,11 @@ export default function LoginForm() {
               />
             </div>
             <div className="grid gap-3">
-              <div className="flex items-center">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label htmlFor="password" className="text-lg">
                   Password
                 </Label>
-                <a href="#" className="ml-auto inline-block text-sm underline">
+                <a href="#" className="inline-block text-sm underline">
                   Forgot your password?
                 </a>
               </div>
@@ -97,24 +96,25 @@ export default function LoginForm() {
             </div>
             {error && <p className="text-red-500 text-sm">{error}</p>}
             <div className="grid gap-2">
-              <Button type="submit" className="w-full h-12 text-lg">
+              <Button type="submit" className="w-full h-12">
                 Sign in
               </Button>
               <Button
                 variant="outline"
-                className="w-full h-12 text-lg"
+                type="button"
+                className="w-full h-12 gap-2"
                 onClick={handleRedirect}
               >
                 <img
-                  style={{ marginRight: "0.5rem" }}
                   src={google}
+                  alt=""
                   width={22}
                 />
                 Sign in with Google
               </Button>
             </div>
           </form>
-          <div className="mt-6 text-center text-lg">
+          <div className="mt-6 text-center text-base">
             Don't have an account?{" "}
             <a href="/signup" className="underline">
               Sign up

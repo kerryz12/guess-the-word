@@ -5,7 +5,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,7 +38,7 @@ const FormField = ({
       value={value}
       onChange={onChange}
     />
-    <p className="text-sm text-gray-500">{description}</p>
+    <p className="text-sm text-muted-foreground">{description}</p>
   </div>
 );
 
@@ -91,10 +90,10 @@ function SignupForm() {
 
   return (
     <div className="signup-container">
-      <Card className="mx-auto max-w-lg p-6">
+      <Card className="mx-auto max-w-lg">
         <CardHeader>
-          <CardTitle className="text-xl">Sign up</CardTitle>
-          <CardDescription className="text-lg">
+          <h1 className="[font-family:var(--font-display)] text-4xl font-semibold">Sign up</h1>
+          <CardDescription className="text-base">
             Create your account by filling out the information below.
           </CardDescription>
         </CardHeader>
@@ -134,24 +133,25 @@ function SignupForm() {
             />
 
             <div className="grid gap-2">
-              <Button type="submit" className="w-full h-12 text-lg">
+              <Button type="submit" className="w-full h-12">
                 Sign up
               </Button>
               <Button
                 variant="outline"
-                className="w-full h-12 text-lg"
+                type="button"
+                className="w-full h-12 gap-2"
                 onClick={handleRedirect}
               >
                 <img
-                  style={{ marginRight: "0.5rem" }}
                   src={google}
+                  alt=""
                   width={22}
                 />
                 Sign up with Google
               </Button>
             </div>
           </form>
-          <div className="mt-6 text-center text-lg">
+          <div className="mt-6 text-center text-base">
             Already have an account?{" "}
             <a href="/login" className="underline">
               Log in

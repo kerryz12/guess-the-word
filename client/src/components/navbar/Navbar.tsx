@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { User, LogOut, ChevronDown } from "lucide-react";
+import { Link } from "react-router-dom";
 import { HowToPlay, Stats } from "..";
 
 import "./Navbar.css";
@@ -135,34 +136,37 @@ function Navbar() {
   }, []);
 
   return (
-    <div className="navbar">
-      <div className="navbar-links">
-        <div className="navbar-links-logo">
-          <p>
-            <a href="/">guess the word</a>
-            <span>{currentDate}</span>
-          </p>
-        </div>
-      </div>
-      <div className="navbar-links_container">
+    <header className="navbar">
+      <a className="navbar-brand" href="/">
+        <span className="navbar-mark" aria-hidden="true" />
+        guess the word
+      </a>
+      <p className="navbar-date">{currentDate}</p>
+      <nav className="navbar-actions" aria-label="Main navigation">
         <HowToPlay />
         <Stats isAuthenticated={isAuthenticated} />
-        {!isAuthenticated && (
-          <p>
-            <a href="/login">login</a>
-          </p>
-        )}
-      </div>
-      {isAuthenticated && (
-        <div className="navbar-profile">
+        {isAuthenticated ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <div className="navbar-profile-name">
-                <img src={profilePicture} alt={displayName} />
-                <ChevronDown />
-              </div>
+              <button
+                type="button"
+                className="navbar-account"
+                aria-label="Account menu"
+              >
+                {profilePicture ? (
+                  <img src={profilePicture} alt="" />
+                ) : (
+                  <User className="size-4" aria-hidden="true" />
+                )}
+                <ChevronDown className="size-4" aria-hidden="true" />
+              </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-32">
+            <DropdownMenuContent align="end">
+              {displayName && (
+                <p className="max-w-48 truncate px-2 py-1.5 text-sm text-muted-foreground">
+                  {displayName}
+                </p>
+              )}
               <DropdownMenuGroup>
                 <DropdownMenuItem
                   className="cursor-pointer"
@@ -181,9 +185,13 @@ function Navbar() {
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-      )}
-    </div>
+        ) : (
+          <Link to="/login" className="navbar-link navbar-account">
+            Log in
+          </Link>
+        )}
+      </nav>
+    </header>
   );
 }
 

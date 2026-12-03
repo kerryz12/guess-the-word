@@ -8,7 +8,7 @@
 }
 
 .leaderboard-container h2 {
-  color: var(--color-text);
+  color: hsl(var(--foreground));
   font-family: var(--font-family);
   font-weight: 500;
   font-size: 20px;

@@ -2,9 +2,9 @@
   display: grid;
   gap: 1.25rem;
   width: 100%;
-  max-width: 36rem;
+  max-width: 52rem;
   margin-inline: auto;
-  padding: 1rem;
+  padding-block: clamp(1.75rem, 5vw, 3.75rem) 2rem;
 }
 
 .profile-heading {
@@ -21,7 +21,11 @@
   overflow: hidden;
   place-items: center;
   border: 1px solid hsl(var(--border));
-  border-radius: 50%;
+}
+
+.ProfilePage h1,
+.profile-stats dd {
+  font-family: var(--font-display);
 }
 
 .profile-avatar img {
@@ -37,10 +41,6 @@
 }
 
 @media (min-width: 640px) {
-  .ProfilePage {
-    padding: 1.5rem;
-  }
-
   .profile-stats {
     gap: 1rem;
   }

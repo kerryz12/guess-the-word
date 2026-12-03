@@ -1,20 +1,26 @@
-.footer-container {
+.site-footer {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  flex-wrap: wrap;
   align-items: center;
-
-  padding: 2rem;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  width: min(100%, var(--shell-width));
+  margin: 1rem auto 0;
+  padding-block: 0.75rem;
+  border-top: 1px solid hsl(var(--border));
+  color: hsl(var(--muted-foreground));
+  font-size: 0.8125rem;
 }
 
-.footer-heading {
-  width: 100%;
-  text-align: center;
+.footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
 }
 
-.footer-heading p {
-  font-size: 12px;
-  line-height: 15px;
-
-  margin: 0 1rem;
+.footer-actions button:hover {
+  color: hsl(var(--foreground));
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }

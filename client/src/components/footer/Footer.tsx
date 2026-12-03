@@ -1,16 +1,17 @@
 import { PrivacyPolicy } from "..";
+import DarkModeToggle from "../darkmodetoggle/DarkModeToggle";
 
 import "./Footer.css";
 
 function Footer() {
   return (
-    <div className="footer-container">
-      <div className="footer-heading">
-        <p>guess the word</p>
-        <p>Made by Kerry Zhang</p>
+    <footer className="site-footer">
+      <p>Made by Kerry Zhang</p>
+      <div className="footer-actions">
         <PrivacyPolicy />
+        <DarkModeToggle />
       </div>
-    </div>
+    </footer>
   );
 }
 

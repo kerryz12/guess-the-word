@@ -1,9 +1,6 @@
-.button-container {
-  display: flex;
-  flex-direction: row;
+.theme-toggle {
+  display: inline-flex;
+  min-height: 2.5rem;
   align-items: center;
-  gap: 1rem;
-  justify-content: center;
-  margin: auto;
-  margin-top: 1rem;
+  gap: 0.5rem;
 }

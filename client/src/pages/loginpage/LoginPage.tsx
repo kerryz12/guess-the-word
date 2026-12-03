@@ -4,9 +4,9 @@ import { LoginForm } from "../../components";
 
 function LoginPage() {
   return (
-    <div className="LoginPage">
+    <main className="LoginPage">
       <LoginForm />
-    </div>
+    </main>
   );
 }
 
