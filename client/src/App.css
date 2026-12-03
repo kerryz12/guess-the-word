@@ -10,3 +10,109 @@
   flex: 1;
   width: 100%;
 }
+
+.terminal-page {
+  width: min(100%, 52rem);
+  margin-inline: auto;
+  padding-block: clamp(1.5rem, 5vw, 3.75rem) 2rem;
+}
+
+.terminal-page h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.terminal-page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.terminal-page-heading h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 6vw, 4.5rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+
+.terminal-frame {
+  --bezel: 0 0% 93%;
+  --bezel-ink: 0 0% 10%;
+  --bezel-line: 0 0% 68%;
+  --background: var(--bezel);
+  --foreground: var(--bezel-ink);
+  --primary: var(--bezel-ink);
+  --primary-foreground: var(--bezel);
+  --accent: 0 0% 86%;
+  --accent-foreground: var(--bezel-ink);
+  --muted-foreground: 0 0% 34%;
+  --input: var(--bezel-line);
+  --ring: var(--bezel-ink);
+  color-scheme: light;
+  min-width: 0;
+  border: 1px solid hsl(var(--bezel-line));
+  background: hsl(var(--bezel));
+  color: hsl(var(--bezel-ink));
+  box-shadow: 4px 4px 0 hsl(var(--border));
+}
+
+.terminal-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+  padding: 0.75rem clamp(0.75rem, 3vw, 1.125rem);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.terminal-bar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.crt-display {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #070707;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 3px, #ffffff0b 3px 4px),
+    radial-gradient(ellipse at center, #303030 0%, #191919 58%, #0e0e0e 100%);
+  color: #f7f7f7;
+}
+
+.crt-display::before {
+  position: absolute;
+  inset: 0.5rem;
+  border: 1px solid #ffffff2b;
+  pointer-events: none;
+  content: "";
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .crt-boot::after {
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0;
+    top: 0;
+    height: 40%;
+    background: linear-gradient(transparent, #ffffff18);
+    pointer-events: none;
+    animation: crt-sweep 0.8s cubic-bezier(0.15, 0.5, 0.3, 1) both;
+    content: "";
+  }
+
+  @keyframes crt-sweep {
+    from { transform: translateY(-105%); opacity: 0.65; }
+    75% { opacity: 1; }
+    to { transform: translateY(255%); opacity: 0; }
+  }
+}

@@ -1,17 +1,24 @@
-.leaderboard-container {
-  min-width: 100%;
-}
-
 .leaderboard-rows-container {
-  max-height: 500px;
-  overflow-y: scroll;
+  --muted: 0 0% 28%;
+  --muted-foreground: 0 0% 76%;
+  color-scheme: dark;
+  margin: 0 0.625rem 0.625rem;
+  padding: 0.625rem;
 }
 
-.leaderboard-container h2 {
-  color: hsl(var(--foreground));
-  font-family: var(--font-family);
-  font-weight: 500;
-  font-size: 20px;
-  line-height: 21px;
-  margin-bottom: 1rem;
+.leaderboard-rows-container table {
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard-rows-container tr {
+  border-color: #626262;
+}
+
+.leaderboard-rows-container th,
+.leaderboard-rows-container td {
+  white-space: nowrap;
+}
+
+.leaderboard-message {
+  padding: 0.75rem;
 }

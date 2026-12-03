@@ -6,9 +6,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { User, LogOut, ChevronDown } from "lucide-react";
-import { Link } from "react-router-dom";
-import { HowToPlay, Stats } from "..";
+import { User, LogOut, ChevronDown, BookOpen, Trophy } from "lucide-react";
+import { Link, NavLink, useMatch } from "react-router-dom";
 
 import "./Navbar.css";
 
@@ -17,15 +16,20 @@ interface StoredDateInfo {
   serverTimestamp: string;
 }
 
-function Navbar() {
+interface NavbarProps {
+  isAuthenticated: boolean | null;
+  onAuthStatus: (isAuthenticated: boolean) => void;
+}
+
+function Navbar({ isAuthenticated, onAuthStatus }: NavbarProps) {
+  const isPlaying = useMatch("/play") !== null;
   const [currentDate, setCurrentDate] = useState(() => {
     const storedDateInfo = localStorage.getItem("dateInfo");
     return storedDateInfo ? JSON.parse(storedDateInfo).formattedDate : "";
   });
 
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return localStorage.getItem("isAuthenticated") === "true";
-  });
+  const showAccount =
+    isAuthenticated ?? (localStorage.getItem("isAuthenticated") === "true");
 
   const [displayName, setDisplayName] = useState<string>(() => {
     return localStorage.getItem("displayName") || "";
@@ -34,14 +38,6 @@ function Navbar() {
   const [profilePicture, setProfilePicture] = useState<string>(() => {
     return localStorage.getItem("profilePicture") || "";
   });
-
-  const formatDate = (date: Date): string => {
-    return date.toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-  };
 
   const checkAuthStatus = async () => {
     try {
@@ -52,7 +48,7 @@ function Navbar() {
       const data = await response.json();
       setDisplayName(data.username);
       setProfilePicture(data.profilePicture);
-      setIsAuthenticated(data.isAuthenticated);
+      onAuthStatus(Boolean(data.isAuthenticated));
 
       localStorage.setItem(
         "isAuthenticated",
@@ -62,57 +58,10 @@ function Navbar() {
       localStorage.setItem("profilePicture", data.profilePicture || "");
     } catch (err) {
       console.error("Failed to fetch profile details: ", err);
+      onAuthStatus(false);
       localStorage.removeItem("isAuthenticated");
       localStorage.removeItem("displayName");
       localStorage.removeItem("profilePicture");
-    }
-  };
-
-  const fetchAndUpdateDate = async () => {
-    try {
-      const response = await fetch("/api/game/datetime", {
-        credentials: "include",
-      });
-      const data = await response.json();
-      const serverDate = new Date(data.currentDate);
-      const formattedDate = formatDate(serverDate);
-
-      const dateInfo: StoredDateInfo = {
-        formattedDate,
-        serverTimestamp: data.currentDate,
-      };
-
-      setCurrentDate(formattedDate);
-      localStorage.setItem("dateInfo", JSON.stringify(dateInfo));
-    } catch (error) {
-      console.error("Error fetching date:", error);
-    }
-  };
-
-  const shouldCheckDate = async (): Promise<boolean> => {
-    const storedDateInfo = localStorage.getItem("dateInfo");
-    if (!storedDateInfo) return true;
-
-    try {
-      const { serverTimestamp } = JSON.parse(storedDateInfo) as StoredDateInfo;
-      if (!serverTimestamp) return true;
-
-      const response = await fetch("/api/game/datetime", {
-        credentials: "include",
-      });
-      const { currentDate: newServerDate } = await response.json();
-
-      const oldDate = new Date(serverTimestamp);
-      const newDate = new Date(newServerDate);
-
-      return (
-        oldDate.getDate() !== newDate.getDate() ||
-        oldDate.getMonth() !== newDate.getMonth() ||
-        oldDate.getFullYear() !== newDate.getFullYear()
-      );
-    } catch (error) {
-      console.error("Error checking date:", error);
-      return true;
     }
   };
 
@@ -125,27 +74,51 @@ function Navbar() {
   }, []);
 
   useEffect(() => {
-    const initializeDate = async () => {
-      const needsUpdate = await shouldCheckDate();
-      if (!currentDate || needsUpdate) {
-        fetchAndUpdateDate();
+    const controller = new AbortController();
+    const fetchAndUpdateDate = async () => {
+      try {
+        const response = await fetch("/api/game/datetime", {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Failed to fetch the game date");
+        const { currentDate: serverTimestamp } = await response.json();
+        if (controller.signal.aborted) return;
+
+        const formattedDate = new Date(serverTimestamp).toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        });
+        const dateInfo: StoredDateInfo = { formattedDate, serverTimestamp };
+        setCurrentDate(formattedDate);
+        localStorage.setItem("dateInfo", JSON.stringify(dateInfo));
+      } catch (error) {
+        if (!controller.signal.aborted) console.error("Error fetching date:", error);
       }
     };
 
-    initializeDate();
-  }, []);
+    fetchAndUpdateDate();
+    return () => controller.abort();
+  }, [isPlaying]);
 
   return (
     <header className="navbar">
-      <a className="navbar-brand" href="/">
+      <Link className="navbar-brand" to="/" aria-label="Guess the Word menu">
         <span className="navbar-mark" aria-hidden="true" />
         guess the word
-      </a>
+      </Link>
       <p className="navbar-date">{currentDate}</p>
       <nav className="navbar-actions" aria-label="Main navigation">
-        <HowToPlay />
-        <Stats isAuthenticated={isAuthenticated} />
-        {isAuthenticated ? (
+        <NavLink className="navbar-link navbar-console-key" to="/how-to-play">
+          <BookOpen size={15} aria-hidden="true" />
+          How to play
+        </NavLink>
+        <NavLink className="navbar-link navbar-console-key" to="/stats">
+          <Trophy size={15} aria-hidden="true" />
+          Stats
+        </NavLink>
+        {showAccount ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
@@ -170,10 +143,12 @@ function Navbar() {
               <DropdownMenuGroup>
                 <DropdownMenuItem
                   className="cursor-pointer"
-                  onClick={() => redirectUser("/profile")}
+                  asChild
                 >
-                  <User className="mr-2 h-4 w-4" />
-                  <span>Profile</span>
+                  <Link to="/profile">
+                    <User className="mr-2 h-4 w-4" />
+                    <span>Profile</span>
+                  </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className="cursor-pointer"

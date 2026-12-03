@@ -1,3 +1,103 @@
-.Home {
-  min-height: 100%;
+.menu-page {
+  padding-top: clamp(2rem, 8vw, 6.25rem);
+}
+
+.menu-vents {
+  width: 2rem;
+  height: 0.625rem;
+  background: repeating-linear-gradient(to right, #737373 0 2px, transparent 2px 5px);
+}
+
+.menu-display {
+  display: grid;
+  min-height: 21rem;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1rem, 4vw, 2rem);
+  margin-inline: 0.625rem;
+  padding: clamp(1.5rem, 5vw, 3rem);
+}
+
+.menu-copy h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.875rem, 7vw, 5rem);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 0.85;
+}
+
+.menu-copy p {
+  max-width: 35ch;
+  margin-top: 1.25rem;
+  color: #dedede;
+}
+
+.menu-illustration {
+  display: grid;
+  width: min(100%, 12rem);
+  aspect-ratio: 1;
+  place-items: center;
+  justify-self: center;
+  border: 1px solid #777;
+  outline: 1px solid #ffffff36;
+  outline-offset: 0.625rem;
+  background:
+    linear-gradient(#ffffff13 1px, transparent 1px) center / 1rem 1rem,
+    linear-gradient(90deg, #ffffff13 1px, transparent 1px) center / 1rem 1rem,
+    #171717;
+  box-shadow: 0.5rem 0.5rem 0 #ffffff18, 1rem 1rem 0 #ffffff12;
+}
+
+.menu-illustration span {
+  font-family: var(--font-display);
+  font-size: clamp(5rem, 12vw, 9rem);
+  font-weight: 600;
+  line-height: 0.8;
+  text-shadow: 0 0 16px #ffffff65;
+}
+
+.menu-controls {
+  display: flex;
+  justify-content: flex-start;
+  padding: 0.875rem clamp(0.875rem, 3vw, 1.25rem) 1rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu-illustration span {
+    animation: menu-phosphor 0.5s 0.13s steps(5, end) both;
+  }
+
+  @keyframes menu-phosphor {
+    from { opacity: 0.1; transform: scaleY(0.08); }
+    to { opacity: 1; transform: scaleY(1); }
+  }
+}
+
+@media (max-width: 36rem) {
+  .menu-display {
+    grid-template-columns: minmax(0, 1fr) 5rem;
+    min-height: 0;
+  }
+
+  .menu-copy p {
+    margin-top: 0.75rem;
+  }
+
+  .menu-copy h1 {
+    font-size: clamp(2.5rem, 8vw, 3rem);
+  }
+
+  .menu-illustration span {
+    font-size: 3.75rem;
+  }
+}
+
+@media (max-width: 24rem) {
+  .menu-display {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menu-illustration {
+    display: none;
+  }
 }

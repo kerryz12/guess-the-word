@@ -1,16 +1,9 @@
 import { useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Link } from "react-router-dom";
 import { Flame, Trophy, Target } from "lucide-react";
-import { Loader, Leaderboard } from "..";
-
+import { Button } from "@/components/ui/button";
+import Loader from "../loader/Loader";
+import Leaderboard from "../leaderboard/Leaderboard";
 import "./Stats.css";
 
 interface UserStats {
@@ -19,102 +12,87 @@ interface UserStats {
   max_streak: number;
 }
 
-interface StatsDialogProps {
-  isAuthenticated: boolean;
+interface StatsProps {
+  isAuthenticated: boolean | null;
+  returnToGame: boolean;
 }
 
-const Stats = ({ isAuthenticated }: StatsDialogProps) => {
+const Stats = ({ isAuthenticated, returnToGame }: StatsProps) => {
   const [stats, setStats] = useState<UserStats | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const fetchStats = async () => {
-      if (!isAuthenticated) {
-        setStats(null);
-        setLoading(false);
-        return;
-      }
+    if (!isAuthenticated) return;
+    const controller = new AbortController();
 
+    const fetchStats = async () => {
       try {
         const response = await fetch("/api/stats/user", {
           credentials: "include",
+          signal: controller.signal,
         });
-        if (!response.ok) {
-          throw new Error("Failed to fetch user stats");
-        }
+        if (!response.ok) throw new Error("Failed to fetch user stats");
         const data = await response.json();
-        setStats(data.stats);
-        setLoading(false);
-      } catch (err) {
-        setLoading(false);
-        throw new Error("Failed to fetch user stats");
+        if (!controller.signal.aborted) setStats(data.stats);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
       }
     };
 
     fetchStats();
+    return () => controller.abort();
   }, [isAuthenticated]);
 
   return (
-    <Dialog>
-      <DialogTrigger className="navbar-link">Stats</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Stats</DialogTitle>
-          <DialogDescription asChild>
+    <main className="terminal-page stats-page">
+      <header className="terminal-page-heading">
+        <h1 tabIndex={-1}>Stats</h1>
+        <Button asChild variant="outline">
+          <Link to={returnToGame ? "/play" : "/"}>
+            {returnToGame ? "Back to puzzle" : "Back to menu"}
+          </Link>
+        </Button>
+      </header>
+
+      <section className="terminal-frame" aria-labelledby="records-title">
+        <header className="terminal-bar">
+          <h2 id="records-title" className="terminal-bar-label">
+            <Trophy size={16} aria-hidden="true" />
+            Your record
+          </h2>
+        </header>
+
+        {isAuthenticated === false ? (
+          <div className="stats-message">
+            <p>Log in to see your stats and today's leaderboard.</p>
+            <Button asChild className="h-11">
+              <Link to="/login">Log in</Link>
+            </Button>
+          </div>
+        ) : failed ? (
+          <p className="stats-message" role="alert">Couldn't load your stats.</p>
+        ) : stats ? (
+          <dl className="stats-record">
             <div>
-              {isAuthenticated ? (
-                loading ? (
-                  <Loader />
-                ) : (
-                  <div className="stats-container">
-                    <div className="user-stats-container">
-                      <Card className="stats-card-half">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                          <CardTitle className="stats-card-title">Wins</CardTitle>
-                          <Trophy className="h-6 w-6 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                          <div className="stats-value">{stats?.wins || 0}</div>
-                        </CardContent>
-                      </Card>
-
-                      <Card className="stats-card-half">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                          <CardTitle className="stats-card-title">
-                            Streak
-                          </CardTitle>
-                          <Flame className="h-6 w-6 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                          <div className="stats-value">{stats?.streak || 0}</div>
-                        </CardContent>
-                      </Card>
-
-                      <Card className="stats-card-half">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                          <CardTitle className="stats-card-title">
-                            Max Streak
-                          </CardTitle>
-                          <Target className="h-6 w-6 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                          <div className="stats-value">
-                            {stats?.max_streak || 0}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </div>
-                    <Leaderboard />
-                  </div>
-                )
-              ) : (
-                <p>Log in to see your stats!</p>
-              )}
+              <dt><Trophy size={16} aria-hidden="true" /> Wins</dt>
+              <dd>{stats.wins}</dd>
             </div>
-          </DialogDescription>
-        </DialogHeader>
-      </DialogContent>
-    </Dialog>
+            <div>
+              <dt><Flame size={16} aria-hidden="true" /> Streak</dt>
+              <dd>{stats.streak}</dd>
+            </div>
+            <div>
+              <dt><Target size={16} aria-hidden="true" /> Best streak</dt>
+              <dd>{stats.max_streak}</dd>
+            </div>
+          </dl>
+        ) : (
+          <div className="stats-message" role="status"><Loader /></div>
+        )}
+      </section>
+
+      {isAuthenticated && <Leaderboard />}
+    </main>
   );
 };
 

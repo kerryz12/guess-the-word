@@ -5,7 +5,25 @@ import { Button } from "@/components/ui/button";
 import Confetti from "react-confetti";
 import "./Game.css";
 
-const Game = () => {
+async function fetchGameDate(signal: AbortSignal) {
+  try {
+    const response = await fetch("/api/game/datetime", {
+      credentials: "include",
+      signal,
+    });
+    if (!response.ok) throw new Error("Failed to fetch the game date");
+    const { currentDate } = await response.json();
+    if (typeof currentDate !== "string" || Number.isNaN(Date.parse(currentDate))) {
+      throw new Error("Invalid game date");
+    }
+    return currentDate;
+  } catch (error) {
+    if (!signal.aborted) console.error("Error fetching server date/time:", error);
+    return new Date().toDateString();
+  }
+}
+
+const Game = ({ isPlaying }: { isPlaying: boolean }) => {
   const [question, setQuestion] = useState("");
   const [guess, setGuess] = useState("");
   const [answer, setAnswer] = useState("");
@@ -16,34 +34,17 @@ const Game = () => {
   const [solvedWord, setSolvedWord] = useState("");
   const [showConfetti, setShowConfetti] = useState(false);
   const [shake, setShake] = useState(false);
-  const [jump, setJump] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [loadingReply, setLoadingReply] = useState(false);
   const [serverDate, setServerDate] = useState("");
-  const [isGemini, setIsGemini] = useState(false);
+  const [isGemini, setIsGemini] = useState(true);
   const [showGuessInput, setShowGuessInput] = useState(false);
   const makeGuessButton = useRef<HTMLButtonElement>(null);
-
-  const fetchServerDateTime = async () => {
-    try {
-      const response = await fetch("/api/game/datetime", {
-        credentials: "include",
-      });
-      const data = await response.json();
-      return {
-        currentDate: data.currentDate,
-        serverTime: data.serverTime,
-      };
-    } catch (error) {
-      console.error("Error fetching server date/time:", error);
-      return {
-        currentDate: new Date().toDateString(),
-        serverTime: Math.floor(Date.now() / 1000),
-      };
-    }
-  };
+  const loadedDate = useRef("");
 
   const resetGame = useCallback(() => {
+    setQuestion("");
+    setGuess("");
     setGuesses(0);
     setTime(0);
     setIsGameOver(false);
@@ -54,7 +55,7 @@ const Game = () => {
     localStorage.removeItem("gameState");
   }, []);
 
-  const saveGameState = useCallback(async () => {
+  const saveGameState = useCallback(() => {
     const gameState = {
       guesses,
       time,
@@ -65,46 +66,46 @@ const Game = () => {
       showGuessInput,
     };
     localStorage.setItem("gameState", JSON.stringify(gameState));
-  }, [guesses, time, isGameOver, solvedWord, showGuessInput]);
-
-  const loadGameState = useCallback(async () => {
-    const gameState = localStorage.getItem("gameState");
-    const { currentDate } = await fetchServerDateTime();
-    setServerDate(currentDate);
-
-    if (gameState) {
-      const {
-        guesses,
-        time,
-        isGameOver,
-        solvedWord,
-        savedDate,
-        showGuessInput,
-      } = JSON.parse(gameState);
-
-      const today = new Date(currentDate);
-      const yesterday = new Date(currentDate);
-      yesterday.setDate(yesterday.getDate() - 1);
-
-      const lastPlayed = new Date(savedDate);
-
-      if (today.toDateString() !== lastPlayed.toDateString()) {
-        resetGame();
-      } else {
-        setGuesses(guesses);
-        setTime(time);
-        setIsGameOver(isGameOver);
-        setSolvedWord(solvedWord);
-        setShowGuessInput(showGuessInput || false);
-      }
-    }
-
-    setIsLoading(false);
-  }, [resetGame]);
+  }, [guesses, time, isGameOver, solvedWord, serverDate, showGuessInput]);
 
   useEffect(() => {
+    if (!isPlaying) return;
+    const controller = new AbortController();
+    setIsLoading(true);
+
+    const loadGameState = async () => {
+      const currentDate = await fetchGameDate(controller.signal);
+      if (controller.signal.aborted) return;
+
+      if (loadedDate.current !== currentDate) {
+        loadedDate.current = currentDate;
+        setServerDate(currentDate);
+
+        try {
+          const saved = JSON.parse(localStorage.getItem("gameState") ?? "null");
+          if (
+            saved &&
+            new Date(saved.savedDate).toDateString() === new Date(currentDate).toDateString()
+          ) {
+            setGuesses(saved.guesses);
+            setTime(saved.time);
+            setIsGameOver(saved.isGameOver);
+            setSolvedWord(saved.solvedWord);
+            setShowGuessInput(saved.showGuessInput ?? false);
+          } else {
+            resetGame();
+          }
+        } catch {
+          resetGame();
+        }
+      }
+
+      setIsLoading(false);
+    };
+
     loadGameState();
-  }, [loadGameState]);
+    return () => controller.abort();
+  }, [isPlaying, resetGame]);
 
   useEffect(() => {
     if (!isLoading) {
@@ -113,17 +114,10 @@ const Game = () => {
   }, [isLoading, saveGameState]);
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (!isGameOver && !isLoading) {
-      timer = setInterval(() => {
-        setTime((prevTime) => {
-          const newTime = prevTime + 1;
-          return newTime;
-        });
-      }, 1000);
-    }
+    if (!isPlaying || isGameOver || isLoading) return;
+    const timer = window.setInterval(() => setTime((prevTime) => prevTime + 1), 1000);
     return () => clearInterval(timer);
-  }, [isGameOver, isLoading]);
+  }, [isPlaying, isGameOver, isLoading]);
 
   const handleQuestionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -175,10 +169,8 @@ const Game = () => {
         setShowConfetti(
           !window.matchMedia("(prefers-reduced-motion: reduce)").matches
         );
-        setJump(true);
         setGuess("");
         setTimeout(() => setShowConfetti(false), 10000);
-        setTimeout(() => setJump(false), 2000);
         updateUserStats(guesses + 1);
       } else {
         setGuessFeedback("That's not the correct word. Keep guessing!");
@@ -232,7 +224,7 @@ const Game = () => {
   };
 
   return (
-    <div className="game-container">
+    <div className="terminal-page game-container">
       {showConfetti && (
         <Confetti
           className="game-confetti"
@@ -243,7 +235,7 @@ const Game = () => {
 
       <header className="game-header">
         <div>
-          <h1>Daily puzzle</h1>
+          <h1 tabIndex={-1}>Daily puzzle</h1>
           <p>Ask yes/no questions to find the mystery word.</p>
         </div>
         <dl className="game-metrics">
@@ -262,24 +254,86 @@ const Game = () => {
         </dl>
       </header>
 
-      <section className="mystery-panel" aria-labelledby="mystery-title">
-        <header className="mystery-header">
-          <h2 id="mystery-title">Mystery word</h2>
-          <p className="mystery-status" data-solved={isGameOver}>
-            {isGameOver ? "Solved" : "Unsolved"}
-          </p>
-        </header>
+      <div className="game-workspace">
+        <section className="question-panel" aria-labelledby="question-title">
+          <header className="question-header">
+            <h2 id="question-title">Ask a question</h2>
+            <fieldset className="question-models">
+              <legend className="sr-only">Answering model</legend>
+              <label>
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name="answering-model"
+                  checked={!isGemini}
+                  onChange={() => setIsGemini(false)}
+                />
+                <span>Groq</span>
+              </label>
+              <label>
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name="answering-model"
+                  checked={isGemini}
+                  onChange={() => setIsGemini(true)}
+                />
+                <span>Gemini</span>
+              </label>
+            </fieldset>
+          </header>
 
-        <div className="mystery-screen">
-          <div className="mystery-screen-content">
+          <form onSubmit={handleQuestionSubmit} className="question-form">
+            <Input
+              type="text"
+              aria-label="Yes or no question"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder="Ask a yes/no question..."
+              className="h-11 min-w-0 text-base"
+              disabled={isGameOver || isLoading}
+              maxLength={64}
+            />
+            <Button
+              type="submit"
+              className="h-11 px-6"
+              disabled={isGameOver || isLoading}
+            >
+              Ask
+            </Button>
+          </form>
+
+          <div className="question-reply" data-empty={!answer || loadingReply}>
+            <span aria-hidden="true">&gt;</span>
+            <p role="status">
+              {loadingReply
+                ? "Waiting for a reply…"
+                : answer || "Replies will appear here."}
+            </p>
+          </div>
+
+        </section>
+
+        <section className="terminal-frame mystery-panel" aria-labelledby="mystery-title">
+          <header className="terminal-bar">
+            <h2 id="mystery-title">Mystery word</h2>
+            <p className="mystery-status" data-solved={isGameOver}>
+              {isGameOver ? "Solved" : "Unsolved"}
+            </p>
+          </header>
+
+          <div className="crt-display crt-boot mystery-screen">
             <p
-              className={`mystery-word ${shake ? "shake" : ""} ${jump ? "jump" : ""}`}
+              key={isGameOver ? "solved" : "unsolved"}
+              className={`mystery-word ${shake ? "shake" : ""}`}
               data-solved={isGameOver}
               aria-hidden={!isGameOver}
             >
-              {isGameOver ? solvedWord : "?"}
+              <span>{isGameOver ? solvedWord : "?"}</span>
             </p>
+          </div>
 
+          <div className="mystery-controls">
             {!isGameOver && (
               showGuessInput ? (
                 <form onSubmit={handleGuessSubmit} className="guess-form">
@@ -293,12 +347,12 @@ const Game = () => {
                     maxLength={16}
                     autoFocus
                   />
-                  <Button type="submit" className="h-11">
+                  <Button type="submit" className="h-11" disabled={isLoading}>
                     Guess
                   </Button>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="icon"
                     className="size-11"
                     aria-label="Close guess input"
@@ -312,7 +366,8 @@ const Game = () => {
                   ref={makeGuessButton}
                   type="button"
                   variant="outline"
-                  className="h-11 gap-2"
+                  className="h-11 w-full gap-2"
+                  disabled={isLoading}
                   onClick={() => setShowGuessInput(true)}
                 >
                   <Keyboard size={17} aria-hidden="true" />
@@ -325,62 +380,8 @@ const Game = () => {
               {guessFeedback}
             </p>
           </div>
-        </div>
-      </section>
-
-      <section className="question-panel" aria-labelledby="question-title">
-        <header className="question-header">
-          <h2 id="question-title">Ask a question</h2>
-          <fieldset className="question-models">
-            <legend className="sr-only">Answering model</legend>
-            <label>
-              <input
-                className="sr-only"
-                type="radio"
-                name="answering-model"
-                checked={!isGemini}
-                onChange={() => setIsGemini(false)}
-              />
-              <span>Groq</span>
-            </label>
-            <label>
-              <input
-                className="sr-only"
-                type="radio"
-                name="answering-model"
-                checked={isGemini}
-                onChange={() => setIsGemini(true)}
-              />
-              <span>Gemini</span>
-            </label>
-          </fieldset>
-        </header>
-
-        <div className="question-reply" data-empty={!answer || loadingReply}>
-          <span aria-hidden="true">&gt;</span>
-          <p role="status">
-            {loadingReply
-              ? "Waiting for a reply…"
-              : answer || "Replies will appear here."}
-          </p>
-        </div>
-
-        <form onSubmit={handleQuestionSubmit} className="question-form">
-          <Input
-            type="text"
-            aria-label="Yes or no question"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Can you hold it?"
-            className="h-11 min-w-0 text-base"
-            disabled={isGameOver}
-            maxLength={64}
-          />
-          <Button type="submit" className="h-11 px-6" disabled={isGameOver}>
-            Ask
-          </Button>
-        </form>
-      </section>
+        </section>
+      </div>
     </div>
   );
 };

@@ -74,14 +74,22 @@
   background-color: hsl(var(--accent));
 }
 
-.navbar-account {
+.navbar-account,
+.navbar-console-key {
   border: 1px solid hsl(var(--input));
   box-shadow: 2px 2px 0 hsl(var(--border));
 }
 
-.navbar-account:active {
+.navbar-account:active,
+.navbar-console-key:active,
+.navbar-console-key[aria-current="page"] {
   transform: translate(2px, 2px);
   box-shadow: none;
+}
+
+.navbar-console-key[aria-current="page"] {
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
 }
 
 .navbar-account img {
@@ -90,7 +98,7 @@
   object-fit: cover;
 }
 
-@media (max-width: 44rem) {
+@media (max-width: 48rem) {
   .navbar {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -115,5 +123,15 @@
 
   .navbar-date {
     max-width: 8rem;
+  }
+
+  .navbar-actions {
+    gap: 0.25rem;
+  }
+
+  .navbar-link,
+  .navbar-account {
+    gap: 0.25rem;
+    padding-inline: 0.4375rem;
   }
 }

@@ -1,52 +1,57 @@
-import {
-  Dialog,
-  DialogTrigger,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { Separator } from "@/components/ui/separator";
+import { BookOpen, Keyboard, MessageSquare, Play } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import "./HowToPlay.css";
 
-const HowToPlay = () => {
+const HowToPlay = ({ returnToGame }: { returnToGame: boolean }) => {
   return (
-    <Dialog>
-      <DialogTrigger className="navbar-link">How to play</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>How to Play</DialogTitle>
-          <DialogDescription className="text-base" asChild>
-            <div>
-              <p>
-                In guess the word, you're given a mystery word. Your goal is to
-                figure out what it is.
-              </p>
-              <Separator className="my-4" />
-              <p>
-                You could try guessing what it is right away, but the odds of you
-                getting it would be pretty unlikely. Instead, you can also ask Yes
-                or No questions to try to obtain information about the word, and
-                narrow down the possibilities.
-              </p>
-              <Separator className="my-4" />
-              <p>
-                You win the game when you correctly guess the mystery word! For an
-                added challenge, try to do it in as few guesses or in as little time
-                as possible.
-              </p>
-              <Separator className="my-4" />
-              <p>
-                We're using generative AI to respond to your questions, so try to
-                make sure they're as clear as possible so that it can understand
-                properly!
-              </p>
-              <Separator className="my-4" />
-              <p>The mystery word changes every day at 00:00 UTC.</p>
+    <main className="terminal-page">
+      <header className="terminal-page-heading">
+        <h1 tabIndex={-1}>How to play</h1>
+        <Button asChild variant="outline">
+          <Link to={returnToGame ? "/play" : "/"}>
+            {returnToGame ? "Back to puzzle" : "Back to menu"}
+          </Link>
+        </Button>
+      </header>
+
+      <section className="terminal-frame" aria-labelledby="manual-title">
+        <header className="terminal-bar">
+          <h2 id="manual-title" className="terminal-bar-label">
+            <BookOpen size={16} aria-hidden="true" />
+            Game manual
+          </h2>
+        </header>
+
+        <div className="manual-body">
+          <div className="manual-step">
+            <h3><MessageSquare size={18} aria-hidden="true" /> Ask a yes/no question</h3>
+            <p>Use the replies to narrow down the mystery word. The AI answers best when you ask one clear question at a time.</p>
+            <div className="crt-display manual-example">
+              <p><span aria-hidden="true">&gt;</span> Can you hold it?</p>
+              <p><span aria-hidden="true">&lt;</span> Yes.</p>
             </div>
-          </DialogDescription>
-        </DialogHeader>
-      </DialogContent>
-    </Dialog>
+          </div>
+
+          <div className="manual-step">
+            <h3><Keyboard size={18} aria-hidden="true" /> Make a guess</h3>
+            <p>Enter the word when you think you know it. Try to solve it in as few guesses or as little time as possible.</p>
+          </div>
+
+          <div className="manual-footer">
+            <p>A new word unlocks every day at 00:00 UTC.</p>
+            {!returnToGame && (
+              <Button asChild className="h-11 gap-2">
+                <Link to="/play">
+                  <Play size={16} fill="currentColor" aria-hidden="true" />
+                  Play daily puzzle
+                </Link>
+              </Button>
+            )}
+          </div>
+        </div>
+      </section>
+    </main>
   );
 };
 

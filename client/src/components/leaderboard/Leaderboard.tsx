@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Trophy } from "lucide-react";
 import {
   Table,
   TableHeader,
@@ -7,81 +8,103 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
-import { Loader } from "..";
+import Loader from "../loader/Loader";
 import "./Leaderboard.css";
 
+interface CompletionTime {
+  hours?: number;
+  minutes?: number;
+  seconds?: number;
+}
+
+interface LeaderboardEntry {
+  username: string;
+  profile_picture: string | null;
+  guesses: number;
+  time: CompletionTime | null;
+}
+
+function formatTime(time: CompletionTime | null) {
+  const hours = time?.hours ?? 0;
+  const minutes = String(time?.minutes ?? 0).padStart(2, "0");
+  const seconds = String(time?.seconds ?? 0).padStart(2, "0");
+  return `${hours}:${minutes}:${seconds}`;
+}
+
 const Leaderboard = () => {
-  const [leaderboardData, setLeaderboardData] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchLeaderboard = async () => {
       try {
-        const response = await fetch("/api/stats/leaderboard");
-        if (!response.ok) {
-          throw new Error("Failed to fetch leaderboard data");
-        }
+        const response = await fetch("/api/stats/leaderboard", {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Failed to fetch leaderboard data");
         const data = await response.json();
-        setLeaderboardData(data);
-        setIsLoading(false);
-      } catch (err) {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setEntries(data);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
       }
     };
 
     fetchLeaderboard();
+    return () => controller.abort();
   }, []);
 
-  if (isLoading)
-    return (
-      <div>
-        <Loader />
-      </div>
-    );
-
   return (
-    <div className="leaderboard-container mx-auto p-4">
-      <h2 className="text-2xl">Today's Leaderboard</h2>
-      <div className="leaderboard-rows-container">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Rank</TableHead>
-              <TableHead>Player</TableHead>
-              <TableHead>Guesses</TableHead>
-              <TableHead>Time</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {leaderboardData.map((entry: any, index) => (
-              <TableRow key={index}>
-                <TableCell>{index + 1}</TableCell>
-                <TableCell className="flex items-center">
-                  <img
-                    src={entry.profile_picture}
-                    alt={`${entry.username}'s profile`}
-                    className="w-8 h-8 rounded-full mr-2"
-                  />
-                  {entry.username}
-                </TableCell>
-                <TableCell>{entry.guesses}</TableCell>
-                <TableCell>{formatTime(entry.time)}</TableCell>
+    <section className="terminal-frame leaderboard-container" aria-labelledby="leaderboard-title">
+      <header className="terminal-bar">
+        <h2 id="leaderboard-title" className="terminal-bar-label">
+          <Trophy size={16} aria-hidden="true" />
+          Today's leaderboard
+        </h2>
+      </header>
+      <div className="crt-display leaderboard-rows-container">
+        {failed ? (
+          <p className="leaderboard-message" role="alert">Couldn't load the leaderboard.</p>
+        ) : !entries ? (
+          <div role="status"><Loader /></div>
+        ) : entries.length === 0 ? (
+          <p className="leaderboard-message">No one has solved today's puzzle yet.</p>
+        ) : (
+          <Table aria-labelledby="leaderboard-title">
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">Rank</TableHead>
+                <TableHead scope="col">Player</TableHead>
+                <TableHead scope="col">Guesses</TableHead>
+                <TableHead scope="col">Time</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {entries.map((entry, index) => (
+                <TableRow key={index}>
+                  <TableCell>{index + 1}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      {entry.profile_picture && (
+                        <img
+                          src={entry.profile_picture}
+                          alt=""
+                          className="size-6 shrink-0"
+                        />
+                      )}
+                      {entry.username}
+                    </div>
+                  </TableCell>
+                  <TableCell>{entry.guesses}</TableCell>
+                  <TableCell>{formatTime(entry.time)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </div>
-    </div>
+    </section>
   );
-};
-
-const formatTime = (time: any) => {
-  const hours = time.hours || "0";
-  const minutes = time.minutes || "0";
-  const seconds = time.seconds || "0";
-  return `${hours}:${minutes < 10 ? "0" : ""}${minutes}:${
-    seconds < 10 ? "0" : ""
-  }${seconds}`;
 };
 
 export default Leaderboard;
