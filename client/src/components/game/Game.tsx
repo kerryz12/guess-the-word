@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { Clock, Hash, Keyboard, X } from "lucide-react";
+import { Clock, Hash, Keyboard, Terminal, X } from "lucide-react";
+import capybara from "@/assets/capybara.png";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import Confetti from "react-confetti";
@@ -39,8 +40,12 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
   const [serverDate, setServerDate] = useState("");
   const [isGemini, setIsGemini] = useState(true);
   const [showGuessInput, setShowGuessInput] = useState(false);
+  const questionInput = useRef<HTMLInputElement>(null);
+  const questionPending = useRef(false);
+  const restoreQuestionFocus = useRef(false);
   const makeGuessButton = useRef<HTMLButtonElement>(null);
   const loadedDate = useRef("");
+  const questionLocked = isLoading || isGameOver || loadingReply;
 
   const resetGame = useCallback(() => {
     setQuestion("");
@@ -119,8 +124,20 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
     return () => clearInterval(timer);
   }, [isPlaying, isGameOver, isLoading]);
 
-  const handleQuestionSubmit = async (e: React.FormEvent) => {
+  useEffect(() => {
+    if (loadingReply || !restoreQuestionFocus.current) return;
+    restoreQuestionFocus.current = false;
+    if (isPlaying && !questionLocked && document.activeElement === document.body) {
+      questionInput.current?.focus({ preventScroll: true });
+    }
+  }, [isPlaying, loadingReply, questionLocked]);
+
+  const handleQuestionSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (questionLocked || questionPending.current) return;
+
+    questionPending.current = true;
+    restoreQuestionFocus.current = e.currentTarget.contains(document.activeElement);
     setLoadingReply(true);
     const endpoint = isGemini ? "/api/game/askGemini" : "/api/game/ask";
     try {
@@ -146,6 +163,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
       console.error("Error:", error);
       setAnswer("An error occurred while processing your request");
     } finally {
+      questionPending.current = false;
       setLoadingReply(false);
     }
   };
@@ -258,7 +276,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
         <section className="question-panel" aria-labelledby="question-title">
           <header className="question-header">
             <h2 id="question-title">Ask a question</h2>
-            <fieldset className="question-models">
+            <fieldset className="question-models" disabled={questionLocked}>
               <legend className="sr-only">Answering model</legend>
               <label>
                 <input
@@ -285,33 +303,48 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
 
           <form onSubmit={handleQuestionSubmit} className="question-form">
             <Input
+              ref={questionInput}
               type="text"
               aria-label="Yes or no question"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask a yes/no question..."
+              placeholder="Is it alive?"
               className="h-11 min-w-0 text-base"
-              disabled={isGameOver || isLoading}
+              disabled={questionLocked}
               maxLength={64}
             />
             <Button
               type="submit"
-              className="h-11 px-6"
-              disabled={isGameOver || isLoading}
+              className="h-11"
+              disabled={questionLocked}
             >
-              Ask
+              {loadingReply ? "Waiting" : "Ask"}
             </Button>
           </form>
 
-          <div className="question-reply" data-empty={!answer || loadingReply}>
-            <span aria-hidden="true">&gt;</span>
-            <p role="status">
-              {loadingReply
-                ? "Waiting for a reply…"
-                : answer || "Replies will appear here."}
-            </p>
-          </div>
-
+          <section className="question-reply crt-display" aria-labelledby="reply-title">
+            <h3 id="reply-title" className="question-reply-title">
+              <Terminal size={15} aria-hidden="true" />
+              Reply
+            </h3>
+            <div className="question-reply-body">
+              <div className="question-reply-mascot" aria-hidden="true">
+                <img src={capybara} alt="" width={60} height={48} />
+              </div>
+              <p className="question-reply-message" data-empty={!answer && !loadingReply} role="status">
+                {loadingReply && (
+                  <span className="question-reply-loader" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                )}
+                <span>
+                  {loadingReply ? "Waiting for a reply…" : answer || "Replies will appear here."}
+                </span>
+              </p>
+            </div>
+          </section>
         </section>
 
         <section className="terminal-frame mystery-panel" aria-labelledby="mystery-title">
