@@ -23,7 +23,7 @@ const HowToPlay = ({ returnToGame }: { returnToGame: boolean }) => {
           </h2>
         </header>
 
-        <div className="manual-body">
+        <div className="terminal-page-body">
           <div className="manual-step">
             <h3><MessageSquare size={18} aria-hidden="true" /> Ask a yes/no question</h3>
             <p>Use the replies to narrow down the mystery word. The AI answers best when you ask one clear question at a time.</p>

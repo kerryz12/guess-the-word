@@ -19,6 +19,13 @@
   gap: 0.25rem 1rem;
 }
 
+.footer-actions > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+}
+
+.footer-actions > a:hover,
 .footer-actions button:hover {
   color: hsl(var(--foreground));
   text-decoration: underline;

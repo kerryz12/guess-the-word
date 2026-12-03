@@ -10,7 +10,7 @@ function Home({ hasPlayed }: { hasPlayed: boolean }) {
         <header className="terminal-bar">
           <p className="terminal-bar-label">
             <Terminal size={16} aria-hidden="true" />
-            Daily word game
+            Game
           </p>
           <span className="menu-vents" aria-hidden="true" />
         </header>
@@ -19,7 +19,7 @@ function Home({ hasPlayed }: { hasPlayed: boolean }) {
             <h1 id="menu-title" tabIndex={-1}>
               Guess the word
             </h1>
-            <p>Ask yes/no questions to uncover a new mystery word every day.</p>
+            <p>Ask yes/no questions to uncover the mystery word of the day.</p>
           </div>
           <div className="menu-illustration" aria-hidden="true">
             <span>?</span>

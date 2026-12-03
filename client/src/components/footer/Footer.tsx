@@ -1,4 +1,4 @@
-import { PrivacyPolicy } from "..";
+import { Link } from "react-router-dom";
 import DarkModeToggle from "../darkmodetoggle/DarkModeToggle";
 
 import "./Footer.css";
@@ -8,7 +8,7 @@ function Footer() {
     <footer className="site-footer">
       <p>Made by Kerry Zhang</p>
       <div className="footer-actions">
-        <PrivacyPolicy />
+        <Link to="/privacy-policy">Privacy policy</Link>
         <DarkModeToggle />
       </div>
     </footer>

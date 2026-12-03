@@ -8,7 +8,7 @@ import {
   useLocation,
   useMatch,
 } from "react-router-dom";
-import { Navbar, Footer, Game, HowToPlay, Stats } from "./components";
+import { Navbar, Footer, Game, HowToPlay, PrivacyPolicy, Stats } from "./components";
 import { DarkModeProvider } from "./components/darkmodetoggle/DarkModeContext";
 
 import HomePage from "./pages/home/HomePage";
@@ -44,6 +44,7 @@ function GameRoutes({ isAuthenticated }: { isAuthenticated: boolean | null }) {
         <Route path="/" element={<HomePage hasPlayed={hasPlayed} />} />
         <Route path="/play" element={null} />
         <Route path="/how-to-play" element={<HowToPlay returnToGame={hasPlayed} />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicy returnToGame={hasPlayed} />} />
         <Route
           path="/stats"
           element={<Stats isAuthenticated={isAuthenticated} returnToGame={hasPlayed} />}

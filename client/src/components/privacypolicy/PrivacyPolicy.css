@@ -1,12 +1,12 @@
-.privacy-trigger {
-  min-height: 2.5rem;
+.privacy-panel {
+  padding-top: 0.625rem;
 }
 
-.privacy-description p {
-  font-size: 16px;
-  margin-bottom: 1rem;
+.privacy-policy-copy {
+  overflow-wrap: anywhere;
 }
 
-.privacy-description p:last-child {
-  margin-bottom: 0;
+.privacy-policy-copy a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }

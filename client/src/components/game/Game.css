@@ -52,22 +52,21 @@
 }
 
 .game-metric dd {
-  font-family: var(--font-family);
-  font-size: 1.875rem;
-  font-weight: 600;
+  font-family: "Press Start 2P", var(--font-family);
+  font-size: clamp(1rem, 7vw, 1.375rem);
   font-variant-numeric: lining-nums tabular-nums;
-  line-height: 1.25;
+  line-height: 1.75;
 }
 
 .game-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-  align-items: start;
   gap: 1.125rem;
 }
 
 .question-panel {
   display: grid;
+  grid-template-rows: auto auto 1fr;
   min-width: 0;
   gap: 0.875rem;
   padding: clamp(0.875rem, 3vw, 1.25rem);
@@ -147,6 +146,22 @@
   color: hsl(var(--muted-foreground));
 }
 
+.mystery-panel {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+.dark .mystery-panel {
+  --bezel: var(--card);
+  --bezel-ink: var(--card-foreground);
+  --bezel-line: var(--border);
+  --accent: inherit;
+  --muted-foreground: inherit;
+  --input: inherit;
+  --ring: inherit;
+  color-scheme: inherit;
+}
+
 .mystery-panel .terminal-bar {
   font-size: 0.8125rem;
 }
@@ -181,6 +196,10 @@
   margin-inline: 0.625rem;
   padding: 0.875rem;
   text-align: center;
+}
+
+.dark .mystery-screen {
+  border-color: hsl(var(--border));
 }
 
 .mystery-word {
@@ -218,6 +237,10 @@
   --background: 0 0% 99%;
 }
 
+.dark .guess-form input {
+  --background: var(--muted);
+}
+
 .guess-feedback:not(:empty) {
   margin-top: 0.625rem;
   font-size: 0.875rem;
@@ -251,11 +274,12 @@
 @media (max-width: 42rem) {
   .game-metrics {
     width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(min-content, 1fr));
   }
 
   .game-workspace {
     grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 1fr;
   }
 
   .question-reply {

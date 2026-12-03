@@ -78,6 +78,15 @@
   gap: 0.5rem;
 }
 
+.terminal-page-body {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0.625rem 0.625rem;
+  padding: clamp(0.875rem, 4vw, 1.75rem);
+  border: 1px solid hsl(var(--bezel-line));
+  background: #fbfbfb;
+}
+
 .crt-display {
   position: relative;
   isolation: isolate;
