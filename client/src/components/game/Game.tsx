@@ -319,7 +319,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
           <header className="question-header">
             <h2 id="question-title">
               <Terminal size={17} aria-hidden="true" />
-              Ask the AI
+              Ask a question
             </h2>
             <fieldset className="question-models" disabled={questionLocked || !!pendingQuestion}>
               <legend className="sr-only">Answering model</legend>
