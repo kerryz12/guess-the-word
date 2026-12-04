@@ -98,7 +98,7 @@ async function generateGeminiAnswer(
         },
       ],
       generationConfig: {
-        thinkingConfig: { thinkingLevel: "LOW" },
+        thinkingConfig: { thinkingLevel: "MINIMAL" },
       },
     },
     {
