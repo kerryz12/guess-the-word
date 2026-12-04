@@ -1,14 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
-import { CornerDownLeft, Keyboard, Terminal } from "lucide-react";
+import { CornerDownLeft, Keyboard, MessageSquare, Terminal } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import "./Game.css";
 
 type QuestionTurn = {
@@ -17,7 +10,6 @@ type QuestionTurn = {
   failed: boolean;
 };
 
-const starterQuestion = "Is it alive?";
 const questionError = "Couldn't get a reply. Try asking again.";
 
 async function fetchGameDate(signal: AbortSignal) {
@@ -53,25 +45,36 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [serverDate, setServerDate] = useState("");
   const [isGemini, setIsGemini] = useState(true);
-  const [guessDialogOpen, setGuessDialogOpen] = useState(false);
+  const [guessMode, setGuessMode] = useState(false);
   const [isGuessPending, setIsGuessPending] = useState(false);
-  const questionInput = useRef<HTMLInputElement>(null);
+  const promptInput = useRef<HTMLInputElement>(null);
+  const shouldFocusPrompt = useRef(false);
   const questionRequest = useRef<AbortController | null>(null);
-  const guessInput = useRef<HTMLInputElement>(null);
   const guessRequest = useRef<AbortController | null>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const followTranscript = useRef(true);
   const loadedDate = useRef("");
   const questionLocked = isLoading || isGameOver;
-  const canGuess = !questionLocked && !pendingQuestion;
-  const canAsk = canGuess && !guessDialogOpen && question.trim().length > 0;
+  const canUsePrompt = !questionLocked && !pendingQuestion;
+  const canSubmit = canUsePrompt && (guessMode
+    ? !isGuessPending && guess.trim().length > 0
+    : question.trim().length > 0);
   const showResult = isGameOver && !showClues;
   const displayedTurns = pendingQuestion
     ? [...questionTurns, { question: pendingQuestion, reply: "Thinking…", failed: false }]
     : questionTurns;
 
+  const leaveGuessMode = useCallback(() => {
+    guessRequest.current?.abort();
+    guessRequest.current = null;
+    setGuessMode(false);
+    setIsGuessPending(false);
+    setGuessFeedback("");
+  }, []);
+
   const resetGame = useCallback(() => {
+    leaveGuessMode();
     setQuestion("");
     setQuestionTurns([]);
     setGuess("");
@@ -79,12 +82,10 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
     setTime(0);
     setIsGameOver(false);
     setSolvedWord("");
-    setGuessFeedback("");
-    setGuessDialogOpen(false);
     setAnimateReveal(false);
     setShowClues(false);
     localStorage.removeItem("gameState");
-  }, []);
+  }, [leaveGuessMode]);
 
   const saveGameState = useCallback(() => {
     const gameState = {
@@ -99,22 +100,12 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
     localStorage.setItem("gameState", JSON.stringify(gameState));
   }, [guesses, time, isGameOver, solvedWord, serverDate, questionTurns]);
 
-  const changeGuessDialog = useCallback((open: boolean) => {
-    setGuessDialogOpen(open);
-    if (!open) {
-      guessRequest.current?.abort();
-      guessRequest.current = null;
-      setIsGuessPending(false);
-      setGuessFeedback("");
-    }
-  }, []);
-
   useEffect(() => {
     if (!isPlaying) {
-      changeGuessDialog(false);
+      leaveGuessMode();
       setAnimateReveal(false);
     }
-  }, [isPlaying, changeGuessDialog]);
+  }, [isPlaying, leaveGuessMode]);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -191,11 +182,30 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
     if (isPlaying && log && followTranscript.current) {
       log.scrollTop = log.scrollHeight;
     }
-  }, [isPlaying, pendingQuestion, questionTurns, showResult]);
+  }, [isPlaying, pendingQuestion, questionTurns, showResult, guessMode, guessFeedback, isGuessPending]);
+
+  useLayoutEffect(() => {
+    if (!isPlaying) return;
+    if (showResult && animateReveal) {
+      resultHeading.current?.focus({ preventScroll: true });
+    } else if (shouldFocusPrompt.current) {
+      shouldFocusPrompt.current = false;
+      promptInput.current?.focus();
+    }
+  }, [isPlaying, showResult, animateReveal, guessMode]);
+
+  const switchPrompt = () => {
+    shouldFocusPrompt.current = true;
+    if (guessMode) {
+      leaveGuessMode();
+    } else {
+      setGuessMode(true);
+    }
+  };
 
   const handleQuestionSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!canAsk || questionRequest.current) return;
+    if (!canSubmit || questionRequest.current) return;
 
     const submittedQuestion = question.trim();
     const request = new AbortController();
@@ -203,7 +213,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
     followTranscript.current = true;
     setPendingQuestion(submittedQuestion);
     setQuestion("");
-    questionInput.current?.focus({ preventScroll: true });
+    promptInput.current?.focus({ preventScroll: true });
     const endpoint = isGemini ? "/api/game/askGemini" : "/api/game/ask";
     let reply = questionError;
     let answered = false;
@@ -245,7 +255,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
   const handleGuessSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const submittedGuess = guess.trim();
-    if (!canGuess || !submittedGuess || guessRequest.current || questionRequest.current) return;
+    if (!canSubmit || guessRequest.current || questionRequest.current) return;
 
     const request = new AbortController();
     guessRequest.current = request;
@@ -273,19 +283,19 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
         setSolvedWord(submittedGuess);
         setTime(time);
         setAnimateReveal(true);
-        setGuessDialogOpen(false);
+        setGuessMode(false);
         setGuess("");
         updateUserStats(guesses + 1);
       } else {
-        setGuessFeedback("Incorrect guess. Try another word or return to your questions.");
-        guessInput.current?.focus({ preventScroll: true });
-        guessInput.current?.select();
+        setGuessFeedback("Incorrect guess. Try another word.");
+        promptInput.current?.focus({ preventScroll: true });
+        promptInput.current?.select();
       }
     } catch (error) {
       if (!request.signal.aborted) {
         console.error("Error checking a guess:", error);
         setGuessFeedback("Couldn't check your guess. Try again.");
-        guessInput.current?.focus({ preventScroll: true });
+        promptInput.current?.focus({ preventScroll: true });
       }
     } finally {
       if (guessRequest.current === request) {
@@ -329,231 +339,189 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
         <p>Ask yes/no questions to find the mystery word.</p>
       </header>
 
-      <Dialog open={isPlaying && guessDialogOpen} onOpenChange={changeGuessDialog}>
-        <section className="terminal-frame game-terminal" aria-labelledby="game-terminal-title">
-          <header className="terminal-bar game-terminal-bar">
-            <h2 id="game-terminal-title" className="terminal-bar-label">
-              <Terminal size={17} aria-hidden="true" />
-              Puzzle terminal
-            </h2>
-            {!isGameOver && (
-              <div className="question-model-control">
-                <span aria-hidden="true">Answer model</span>
-                <fieldset className="question-models" disabled={!canGuess}>
-                  <legend className="sr-only">Answering model</legend>
-                  <label>
-                    <input
-                      className="sr-only"
-                      type="radio"
-                      name="answering-model"
-                      checked={!isGemini}
-                      onChange={() => setIsGemini(false)}
-                    />
-                    <span>Groq</span>
-                  </label>
-                  <label>
-                    <input
-                      className="sr-only"
-                      type="radio"
-                      name="answering-model"
-                      checked={isGemini}
-                      onChange={() => setIsGemini(true)}
-                    />
-                    <span>Gemini</span>
-                  </label>
-                </fieldset>
-              </div>
-            )}
-          </header>
+      <section className="terminal-frame game-terminal" aria-labelledby="game-terminal-title">
+        <header className="terminal-bar game-terminal-bar">
+          <h2 id="game-terminal-title" className="terminal-bar-label">
+            <Terminal size={17} aria-hidden="true" />
+            Puzzle terminal
+          </h2>
+          {!isGameOver && (
+            <div className="question-model-control">
+              <span aria-hidden="true">Answer model</span>
+              <fieldset className="question-models" disabled={!canUsePrompt}>
+                <legend className="sr-only">Answering model</legend>
+                <label>
+                  <input
+                    className="sr-only"
+                    type="radio"
+                    name="answering-model"
+                    checked={!isGemini}
+                    onChange={() => setIsGemini(false)}
+                  />
+                  <span>Groq</span>
+                </label>
+                <label>
+                  <input
+                    className="sr-only"
+                    type="radio"
+                    name="answering-model"
+                    checked={isGemini}
+                    onChange={() => setIsGemini(true)}
+                  />
+                  <span>Gemini</span>
+                </label>
+              </fieldset>
+            </div>
+          )}
+        </header>
 
-          <div className="crt-display game-screen" data-revealing={showResult && animateReveal}>
-            {showResult ? (
-              <h3 className="game-result" ref={resultHeading} tabIndex={-1}>
-                <span>Puzzle solved</span>
-                <strong
-                  className="solved-word"
-                  style={{ "--word-length": solvedWord.length || 1 } as React.CSSProperties}
-                >
-                  {solvedWord}
-                </strong>
-              </h3>
-            ) : (
-              <div className="question-session">
-                <div
-                  ref={transcript}
-                  className="question-transcript"
-                  role="log"
-                  aria-label="Questions and replies"
-                  aria-relevant="additions text"
-                  tabIndex={displayedTurns.length > 0 ? 0 : undefined}
-                  onScroll={(e) => {
-                    const log = e.currentTarget;
-                    followTranscript.current = log.scrollHeight - log.scrollTop - log.clientHeight <= 8;
-                  }}
-                >
-                  {displayedTurns.length > 0 && (
-                    <ol className="question-turns">
-                      {displayedTurns.map((turn, index) => (
-                        <li className="question-turn" key={index}>
-                          <p className="question-line">
-                            <span className="question-prompt" aria-hidden="true">&gt;</span>
-                            <span><span className="sr-only">You: </span>{turn.question}</span>
-                          </p>
-                          <p
-                            className="question-line question-answer"
-                            data-pending={!!pendingQuestion && index === questionTurns.length}
-                          >
-                            {turn.failed ? (
-                              <span className="question-prompt">
-                                <span aria-hidden="true">!</span><span className="sr-only">Error: </span>
-                              </span>
-                            ) : <span className="question-prompt">AI</span>}
-                            <span>{turn.reply}</span>
-                          </p>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </div>
-
-                {displayedTurns.length === 0 && (
-                  <div className="question-starter">
-                    <span className="mystery-mark" aria-hidden="true">?</span>
-                    {isLoading ? (
-                      <p role="status">Loading puzzle…</p>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        className="h-auto min-h-11 whitespace-normal"
-                        onClick={() => {
-                          setQuestion(starterQuestion);
-                          questionInput.current?.focus({ preventScroll: true });
-                        }}
-                      >
-                        Try “{starterQuestion}”
-                      </Button>
-                    )}
-                  </div>
-                )}
-
-                {!isGameOver && (
-                  <form onSubmit={handleQuestionSubmit} className="question-form">
-                    <span className="question-prompt" aria-hidden="true">&gt;</span>
-                    <Input
-                      ref={questionInput}
-                      type="text"
-                      aria-label="Yes or no question"
-                      value={question}
-                      onChange={(e) => setQuestion(e.target.value)}
-                      placeholder="Ask a question…"
-                      className="h-11 min-w-0 border-transparent bg-transparent px-1 text-base"
-                      disabled={questionLocked}
-                      enterKeyHint="send"
-                      maxLength={64}
-                      autoComplete="off"
-                    />
-                    <Button type="submit" className="h-11 gap-2" disabled={!canAsk}>
-                      Ask <CornerDownLeft size={16} aria-hidden="true" />
-                    </Button>
-                  </form>
-                )}
-              </div>
-            )}
-          </div>
-
-          <footer className="game-terminal-controls">
-            <dl className="game-metrics">
-              <div className="game-metric">
-                <dt>Guesses</dt>
-                <dd>{guesses}</dd>
-              </div>
-              <div className="game-metric">
-                <dt>Time</dt>
-                <dd>{formatTime(time)}</dd>
-              </div>
-            </dl>
-            {isGameOver ? questionTurns.length > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11"
-                onClick={() => {
-                  followTranscript.current = true;
-                  setAnimateReveal(false);
-                  setShowClues(!showClues);
+        <div className="crt-display game-screen" data-revealing={showResult && animateReveal}>
+          {showResult ? (
+            <h3 className="game-result" ref={resultHeading} tabIndex={-1}>
+              <span>Puzzle solved</span>
+              <strong
+                className="solved-word"
+                style={{ "--word-length": solvedWord.length || 1 } as React.CSSProperties}
+              >
+                {solvedWord}
+              </strong>
+            </h3>
+          ) : (
+            <div className="question-session">
+              <div
+                ref={transcript}
+                className="question-transcript"
+                role="log"
+                aria-label="Questions and replies"
+                aria-relevant="additions text"
+                tabIndex={displayedTurns.length > 0 ? 0 : undefined}
+                onScroll={(e) => {
+                  const log = e.currentTarget;
+                  followTranscript.current = log.scrollHeight - log.scrollTop - log.clientHeight <= 8;
                 }}
               >
-                {showClues ? "Show word" : "Review clues"}
-              </Button>
-            ) : (
-              <DialogTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="guess-trigger h-11 gap-2"
-                  disabled={!canGuess}
-                >
-                  <Keyboard size={17} aria-hidden="true" />
-                  Guess word
-                </Button>
-              </DialogTrigger>
-            )}
-          </footer>
-        </section>
+                {displayedTurns.length > 0 && (
+                  <ol className="question-turns">
+                    {displayedTurns.map((turn, index) => (
+                      <li className="question-turn" key={index}>
+                        <p className="question-line">
+                          <span className="question-prompt" aria-hidden="true">&gt;</span>
+                          <span><span className="sr-only">You: </span>{turn.question}</span>
+                        </p>
+                        <p
+                          className="question-line question-answer"
+                          data-pending={!!pendingQuestion && index === questionTurns.length}
+                        >
+                          {turn.failed ? (
+                            <span className="question-prompt">
+                              <span aria-hidden="true">!</span><span className="sr-only">Error: </span>
+                            </span>
+                          ) : <span className="question-prompt">AI</span>}
+                          <span>{turn.reply}</span>
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
 
-        <DialogContent
-          className="terminal-frame game-terminal guess-dialog gap-0 p-0 sm:p-0"
-          onOpenAutoFocus={(event) => {
-            event.preventDefault();
-            guessInput.current?.focus();
-          }}
-          onCloseAutoFocus={(event) => {
-            if (!isPlaying || isGameOver) {
-              event.preventDefault();
-              if (isPlaying) resultHeading.current?.focus({ preventScroll: true });
-            }
-          }}
-        >
-          <div className="terminal-bar">
-            <DialogTitle className="guess-dialog-title terminal-bar-label">
-              <Keyboard size={17} aria-hidden="true" />
-              Guess the word
-            </DialogTitle>
-          </div>
-          <div className="crt-display guess-screen">
-            <DialogDescription className="guess-description">
-              Each submitted guess counts toward your score.
-            </DialogDescription>
-            <form className="guess-form" onSubmit={handleGuessSubmit}>
-              <Input
-                ref={guessInput}
-                type="text"
-                aria-label="Your guess"
-                value={guess}
-                onChange={(e) => {
-                  setGuess(e.target.value);
-                  setGuessFeedback("");
-                }}
-                placeholder="Enter the mystery word"
-                className="h-11 min-w-0 text-base"
-                maxLength={16}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                enterKeyHint="done"
-                readOnly={isGuessPending}
-              />
-              <Button type="submit" className="h-11" disabled={!guess.trim() || isGuessPending}>
-                Submit guess
-              </Button>
-            </form>
-            <p className="guess-feedback" role="status">
-              {isGuessPending ? "Checking guess…" : guessFeedback}
-            </p>
-          </div>
-        </DialogContent>
-      </Dialog>
+              {displayedTurns.length === 0 && (
+                <div className="question-starter">
+                  <span className="mystery-mark" aria-hidden="true">?</span>
+                  {isLoading ? (
+                    <p role="status">Loading puzzle…</p>
+                  ) : (
+                    <p>Replies will appear here.</p>
+                  )}
+                </div>
+              )}
+
+              {!isGameOver && (
+                <form
+                  className="game-prompt"
+                  onSubmit={guessMode ? handleGuessSubmit : handleQuestionSubmit}
+                  onKeyDown={(event) => {
+                    if (guessMode && event.key === "Escape" && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      switchPrompt();
+                    }
+                  }}
+                >
+                  <span className="question-prompt" aria-hidden="true">{guessMode ? "?" : ">"}</span>
+                  <Input
+                    ref={promptInput}
+                    type="text"
+                    aria-label={guessMode ? "Mystery word guess" : "Yes or no question"}
+                    value={guessMode ? guess : question}
+                    onChange={(event) => {
+                      if (guessMode) {
+                        setGuess(event.target.value);
+                        setGuessFeedback("");
+                      } else {
+                        setQuestion(event.target.value);
+                      }
+                    }}
+                    placeholder={guessMode ? "Mystery word…" : "Ask a yes/no question..."}
+                    className="h-11 min-w-0 border-transparent bg-transparent px-1 text-base"
+                    disabled={questionLocked}
+                    readOnly={guessMode && isGuessPending}
+                    enterKeyHint={guessMode ? "done" : "send"}
+                    maxLength={guessMode ? 16 : 64}
+                    autoComplete="off"
+                    autoCapitalize={guessMode ? "none" : undefined}
+                    spellCheck={guessMode ? false : undefined}
+                  />
+                  <Button type="submit" className="h-11 gap-2" disabled={!canSubmit}>
+                    {guessMode ? "Guess" : "Ask"}
+                    <CornerDownLeft size={16} aria-hidden="true" />
+                  </Button>
+                  <p className="guess-feedback" role="status">
+                    {guessMode && (isGuessPending ? "Checking guess…" : guessFeedback)}
+                  </p>
+                </form>
+              )}
+            </div>
+          )}
+        </div>
+
+        <footer className="game-terminal-controls">
+          <dl className="game-metrics">
+            <div className="game-metric">
+              <dt>Guesses</dt>
+              <dd>{guesses}</dd>
+            </div>
+            <div className="game-metric">
+              <dt>Time</dt>
+              <dd>{formatTime(time)}</dd>
+            </div>
+          </dl>
+          {isGameOver ? questionTurns.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11"
+              onClick={() => {
+                followTranscript.current = true;
+                setAnimateReveal(false);
+                setShowClues(!showClues);
+              }}
+            >
+              {showClues ? "Show word" : "Review clues"}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              className="prompt-switch h-11 gap-2"
+              disabled={!canUsePrompt}
+              onClick={switchPrompt}
+            >
+              {guessMode ? <MessageSquare size={17} aria-hidden="true" /> : <Keyboard size={17} aria-hidden="true" />}
+              {guessMode ? "Ask instead" : "Guess word"}
+            </Button>
+          )}
+        </footer>
+      </section>
     </div>
   );
 };
