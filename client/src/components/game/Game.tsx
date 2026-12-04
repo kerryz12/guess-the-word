@@ -519,7 +519,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
                       aria-label="Yes or no question"
                       value={question}
                       onChange={(event) => setQuestion(event.target.value)}
-                      placeholder="Ask a yes/no question…"
+                      placeholder="Your question"
                       className="terminal-input question-input"
                       disabled={questionLocked}
                       enterKeyHint="send"

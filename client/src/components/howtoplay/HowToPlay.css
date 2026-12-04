@@ -33,5 +33,5 @@
   gap: 0.75rem;
   padding-top: 1rem;
   border-top: 1px dashed hsl(var(--bezel-line));
-  font-size: 0.875rem;
+  font-size: 1rem;
 }

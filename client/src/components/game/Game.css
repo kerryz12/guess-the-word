@@ -4,7 +4,6 @@
 }
 
 .game-header h1 {
-  font-family: var(--font-display);
   font-size: clamp(2.625rem, 6.5vw, 4.5rem);
   font-weight: 600;
   letter-spacing: -0.055em;
@@ -35,7 +34,7 @@
   align-items: center;
   gap: 0.625rem;
   color: hsl(var(--muted-foreground));
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -54,7 +53,6 @@
   place-items: center;
   padding-inline: 0.625rem;
   color: hsl(var(--muted-foreground));
-  font-size: 0.8125rem;
   cursor: pointer;
 }
 
@@ -230,7 +228,6 @@
   align-items: center;
   gap: 0.875rem;
   color: hsl(var(--phosphor));
-  font-family: var(--font-display);
   font-size: clamp(4.5rem, 10vw, 7rem);
   font-weight: 600;
   line-height: 0.85;
@@ -292,7 +289,6 @@
 
 .question-input {
   min-height: 2.75rem;
-  font-size: 1rem;
 }
 
 .question-input::placeholder {
@@ -328,6 +324,7 @@
   justify-self: center;
   width: min(100%, 33rem);
   text-align: center;
+  container-type: inline-size;
 }
 
 .guess-label {
@@ -335,7 +332,7 @@
   justify-self: center;
   padding-bottom: 0.375rem;
   color: hsl(var(--muted-foreground));
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -383,10 +380,6 @@
   opacity: 0.65;
 }
 
-.guess-input:placeholder-shown {
-  font-family: var(--font-display);
-}
-
 .guess-actions {
   display: grid;
   justify-items: center;
@@ -395,7 +388,7 @@
 
 .guess-feedback {
   color: hsl(var(--muted-foreground));
-  font-size: 0.875rem;
+  font-size: 1rem;
 }
 
 .guess-feedback[data-error="true"] {
@@ -431,15 +424,15 @@
 
 .game-metric dt {
   color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .game-metric dd {
-  font-family: "Press Start 2P", var(--font-family);
-  font-size: 0.875rem;
+  font-size: 1.25rem;
+  font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
   line-height: 1.4;
 }
@@ -463,7 +456,7 @@
   padding: 0 0.3rem;
   border: 1px solid hsl(var(--bezel-line));
   color: hsl(var(--muted-foreground));
-  font-size: 0.75rem;
+  font-size: 1rem;
 }
 
 .game-result {
@@ -481,7 +474,7 @@
 
 .game-result > span {
   color: hsl(var(--muted-foreground));
-  font-size: clamp(0.8125rem, 2.5vw, 1rem);
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -490,7 +483,6 @@
 .solved-word {
   min-width: 0;
   color: hsl(var(--phosphor));
-  font-family: var(--font-display);
   font-size: clamp(1.25rem, 9vw, 6.75rem);
   font-size: clamp(1.25rem, calc(135cqi / var(--word-length)), 6.75rem);
   font-weight: 600;
@@ -515,9 +507,7 @@
   }
 
   .game-terminal-bar {
-    flex-wrap: nowrap;
     gap: 0.375rem;
-    font-size: 0.75rem;
   }
 
   .game-terminal-bar .terminal-bar-label {

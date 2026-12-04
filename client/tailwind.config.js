@@ -4,6 +4,14 @@ export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"Pixelify Sans"', "system-ui", "sans-serif"],
+      },
+      fontSize: {
+        xs: ["0.875rem", "1.25rem"],
+        sm: ["1rem", "1.375rem"],
+        base: ["1.125rem", "1.625rem"],
+      },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",

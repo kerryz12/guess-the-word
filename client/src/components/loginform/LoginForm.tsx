@@ -56,7 +56,7 @@ export default function LoginForm() {
     <div className="login-container">
       <Card className="mx-auto max-w-lg">
         <CardHeader>
-          <h1 className="[font-family:var(--font-display)] text-4xl font-semibold">Sign in</h1>
+          <h1 className="text-4xl font-semibold">Sign in</h1>
           <CardDescription className="text-base">
             Enter your account details below to sign in.
           </CardDescription>

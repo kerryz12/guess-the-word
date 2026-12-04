@@ -92,7 +92,7 @@ function SignupForm() {
     <div className="signup-container">
       <Card className="mx-auto max-w-lg">
         <CardHeader>
-          <h1 className="[font-family:var(--font-display)] text-4xl font-semibold">Sign up</h1>
+          <h1 className="text-4xl font-semibold">Sign up</h1>
           <CardDescription className="text-base">
             Create your account by filling out the information below.
           </CardDescription>
