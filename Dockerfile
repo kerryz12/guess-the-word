@@ -1,5 +1,5 @@
 # Stage 1: Build frontend
-FROM node:18 AS builder
+FROM node:24 AS builder
 WORKDIR /app
 
 # Copy client files and install dependencies
@@ -12,7 +12,7 @@ COPY client/ .
 RUN npm run build
 
 # Stage 2: Set up backend and serve built frontend
-FROM node:18
+FROM node:24
 WORKDIR /app
 
 # Copy server files and install dependencies
