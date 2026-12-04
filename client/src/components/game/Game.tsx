@@ -79,6 +79,8 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
   const [latestOutput, setLatestOutput] = useState<{ turn: QuestionTurn; startedAt: number }>();
   const [pendingQuestion, setPendingQuestion] = useState("");
   const [guess, setGuess] = useState("");
+  const [guessCaretPosition, setGuessCaretPosition] = useState<number | null>(0);
+  const [guessScrollLeft, setGuessScrollLeft] = useState(0);
   const [guessFeedback, setGuessFeedback] = useState<keyof typeof guessFeedbackMessages>();
   const [guesses, setGuesses] = useState(0);
   const [time, setTime] = useState(0);
@@ -93,7 +95,6 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
   const [isGuessPending, setIsGuessPending] = useState(false);
   const promptInput = useRef<HTMLInputElement>(null);
   const guessInput = useRef<HTMLInputElement>(null);
-  const shouldFocusPrompt = useRef(false);
   const questionRequest = useRef<AbortController | null>(null);
   const guessRequest = useRef<AbortController | null>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
@@ -242,16 +243,14 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
       resultHeading.current?.focus({ preventScroll: true });
     } else if (guessMode) {
       guessInput.current?.focus({ preventScroll: true });
-    } else if (shouldFocusPrompt.current) {
-      shouldFocusPrompt.current = false;
+    } else if (!questionLocked) {
       promptInput.current?.focus({ preventScroll: true });
     }
-  }, [isPlaying, showResult, animateReveal, guessMode]);
+  }, [isPlaying, showResult, animateReveal, guessMode, questionLocked]);
 
   const switchPrompt = () => {
     if (guessMode) {
       playSound("leaveGuess");
-      shouldFocusPrompt.current = true;
       leaveGuessMode();
     } else {
       playSound("enterGuess");
@@ -262,6 +261,12 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
   const switchAnswerModel = (gemini: boolean) => {
     playSound("select");
     setIsGemini(gemini);
+  };
+
+  const updateGuessCaret = (event: React.SyntheticEvent<HTMLInputElement>) => {
+    const { selectionStart, selectionEnd, scrollLeft } = event.currentTarget;
+    setGuessCaretPosition(selectionStart === selectionEnd ? selectionStart : null);
+    setGuessScrollLeft(scrollLeft);
   };
 
   const handleQuestionSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -455,6 +460,13 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
           data-guessing={guessMode}
           data-incorrect={guessFeedback === "incorrect"}
           data-revealing={showResult && animateReveal}
+          onClick={(event) => {
+            if (!guessMode && !questionLocked && window.getSelection()?.isCollapsed !== false && (
+              event.target === event.currentTarget || event.target === transcript.current
+            )) {
+              promptInput.current?.focus({ preventScroll: true });
+            }
+          }}
         >
           {showResult ? (
             <h3 className="game-result" ref={resultHeading} tabIndex={-1}>
@@ -555,20 +567,30 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
           {guessMode && (
             <form className="guess-entry" onSubmit={handleGuessSubmit}>
               <label className="guess-label" htmlFor="game-guess">Mystery word</label>
-              <div className="guess-field" data-empty={!guess}>
+              <div
+                className="guess-field"
+                data-empty={!guess}
+                style={{
+                  "--word-length": guess.length || 1,
+                  "--guess-scroll": `${guess ? guessScrollLeft : 0}px`,
+                } as React.CSSProperties}
+              >
                 <input
                   id="game-guess"
                   ref={guessInput}
                   type="text"
                   className="terminal-input guess-input"
-                  style={{ "--word-length": guess.length || 1 } as React.CSSProperties}
                   aria-describedby="guess-feedback"
                   placeholder="?"
                   value={guess}
                   onChange={(event) => {
                     setGuess(event.target.value);
                     setGuessFeedback(undefined);
+                    updateGuessCaret(event);
                   }}
+                  onFocus={updateGuessCaret}
+                  onScroll={updateGuessCaret}
+                  onSelect={updateGuessCaret}
                   readOnly={isGuessPending}
                   enterKeyHint="done"
                   maxLength={16}
@@ -576,6 +598,13 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
                   autoCapitalize="none"
                   spellCheck={false}
                 />
+                {(!guess || guessCaretPosition !== null) && (
+                  <div className="guess-caret" aria-hidden="true">
+                    {guess.slice(0, guessCaretPosition ?? 0)}
+                    <span />
+                    {guess ? guess.slice(guessCaretPosition ?? 0) : "?"}
+                  </div>
+                )}
               </div>
               <div className="guess-actions">
                 <Button type="submit" variant="ghost" className="terminal-action h-11 gap-2" disabled={!canGuess}>
