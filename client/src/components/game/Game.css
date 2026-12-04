@@ -392,11 +392,16 @@
   opacity: 0.65;
 }
 
+.guess-input:focus:not([readonly])::placeholder {
+  opacity: 0;
+}
+
 .guess-caret {
   position: absolute;
   inset-inline: 0;
   top: calc(50% - 0.5em);
   display: none;
+  height: 1em;
   color: transparent;
   white-space: pre;
   pointer-events: none;
@@ -408,7 +413,8 @@
 }
 
 .guess-input:placeholder-shown + .guess-caret > span {
-  margin-inline-start: -0.85ch;
+  left: 50%;
+  transform: translate(-50%, -50%);
   mix-blend-mode: normal;
 }
 

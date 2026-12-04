@@ -602,7 +602,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
                   <div className="guess-caret" aria-hidden="true">
                     {guess.slice(0, guessCaretPosition ?? 0)}
                     <span />
-                    {guess ? guess.slice(guessCaretPosition ?? 0) : "?"}
+                    {guess.slice(guessCaretPosition ?? 0)}
                   </div>
                 )}
               </div>
