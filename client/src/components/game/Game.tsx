@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from "react";
 import { CornerDownLeft, Keyboard, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useSound } from "@/components/sound/SoundContext";
 import "./Game.css";
 
 type QuestionTurn = {
@@ -72,6 +73,7 @@ async function fetchGameDate(signal: AbortSignal) {
 }
 
 const Game = ({ isPlaying }: { isPlaying: boolean }) => {
+  const { playSound } = useSound();
   const [question, setQuestion] = useState("");
   const [questionTurns, setQuestionTurns] = useState<QuestionTurn[]>([]);
   const [latestOutput, setLatestOutput] = useState<{ turn: QuestionTurn; startedAt: number }>();
@@ -99,6 +101,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
   const transcript = useRef<HTMLDivElement>(null);
   const followTranscript = useRef(true);
   const loadedDate = useRef("");
+  const activePuzzle = useRef(isPlaying);
   const questionLocked = isLoading || isGameOver;
   const canUsePrompt = !questionLocked && !pendingQuestion;
   const canAsk = canUsePrompt && !guessMode && question.trim().length > 0;
@@ -233,6 +236,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
   }, [guessMode, showResult]);
 
   useLayoutEffect(() => {
+    activePuzzle.current = isPlaying;
     if (!isPlaying) return;
     if (showResult && animateReveal) {
       resultHeading.current?.focus({ preventScroll: true });
@@ -246,17 +250,25 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
 
   const switchPrompt = () => {
     if (guessMode) {
+      playSound("leaveGuess");
       shouldFocusPrompt.current = true;
       leaveGuessMode();
     } else {
+      playSound("enterGuess");
       setGuessMode(true);
     }
+  };
+
+  const switchAnswerModel = (gemini: boolean) => {
+    playSound("select");
+    setIsGemini(gemini);
   };
 
   const handleQuestionSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!canAsk || questionRequest.current) return;
 
+    playSound("ask");
     const submittedQuestion = question.trim();
     const request = new AbortController();
     questionRequest.current = request;
@@ -289,6 +301,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
     }
 
     if (request.signal.aborted) return;
+    if (activePuzzle.current) playSound(answered ? "reply" : "error");
     questionRequest.current = null;
     const turn = { question: submittedQuestion, reply, failed: !answered };
     setPendingQuestion("");
@@ -306,6 +319,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
     const submittedGuess = guess.trim();
     if (!canGuess || guessRequest.current || questionRequest.current) return;
 
+    playSound("submitGuess");
     const request = new AbortController();
     guessRequest.current = request;
     setIsGuessPending(true);
@@ -327,6 +341,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
       if (request.signal.aborted) return;
       if (typeof data?.correct !== "boolean") throw new Error("Invalid guess response");
 
+      if (activePuzzle.current) playSound(data.correct ? "solved" : "incorrect");
       setGuesses((prevGuesses) => prevGuesses + 1);
       if (data.correct) {
         setIsGameOver(true);
@@ -343,6 +358,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
       }
     } catch (error) {
       if (!request.signal.aborted) {
+        if (activePuzzle.current) playSound("error");
         console.error("Error checking a guess:", error);
         setGuessFeedback("error");
         guessInput.current?.focus({ preventScroll: true });
@@ -415,7 +431,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
                     type="radio"
                     name="answering-model"
                     checked={!isGemini}
-                    onChange={() => setIsGemini(false)}
+                    onChange={() => switchAnswerModel(false)}
                   />
                   <span>Groq</span>
                 </label>
@@ -425,7 +441,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
                     type="radio"
                     name="answering-model"
                     checked={isGemini}
-                    onChange={() => setIsGemini(true)}
+                    onChange={() => switchAnswerModel(true)}
                   />
                   <span>Gemini</span>
                 </label>
@@ -591,6 +607,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
               variant="outline"
               className="h-11"
               onClick={() => {
+                playSound("select");
                 followTranscript.current = true;
                 setAnimateReveal(false);
                 setShowClues(!showClues);

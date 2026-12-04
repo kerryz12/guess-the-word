@@ -1,15 +1,18 @@
 import { BookOpen, Keyboard, MessageSquare, Play } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { useSound } from "@/components/sound/SoundContext";
 import "./HowToPlay.css";
 
 const HowToPlay = ({ returnToGame }: { returnToGame: boolean }) => {
+  const { playSound } = useSound();
+
   return (
     <main className="terminal-page">
       <header className="terminal-page-heading">
         <h1 tabIndex={-1}>How to play</h1>
         <Button asChild variant="outline">
-          <Link to={returnToGame ? "/play" : "/"}>
+          <Link to={returnToGame ? "/play" : "/"} onClick={() => playSound("select")}>
             {returnToGame ? "Back to puzzle" : "Back to menu"}
           </Link>
         </Button>
@@ -45,7 +48,7 @@ const HowToPlay = ({ returnToGame }: { returnToGame: boolean }) => {
             <p>A new word unlocks every day at 00:00 UTC.</p>
             {!returnToGame && (
               <Button asChild className="h-11 gap-2">
-                <Link to="/play">
+                <Link to="/play" onClick={() => playSound("start")}>
                   <Play size={16} fill="currentColor" aria-hidden="true" />
                   Play daily puzzle
                 </Link>

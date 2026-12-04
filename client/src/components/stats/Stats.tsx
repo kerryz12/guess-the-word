@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Flame, Trophy, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useSound } from "@/components/sound/SoundContext";
 import Loader from "../loader/Loader";
 import Leaderboard from "../leaderboard/Leaderboard";
 import "./Stats.css";
@@ -18,6 +19,7 @@ interface StatsProps {
 }
 
 const Stats = ({ isAuthenticated, returnToGame }: StatsProps) => {
+  const { playSound } = useSound();
   const [stats, setStats] = useState<UserStats | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -48,7 +50,7 @@ const Stats = ({ isAuthenticated, returnToGame }: StatsProps) => {
       <header className="terminal-page-heading">
         <h1 tabIndex={-1}>Stats</h1>
         <Button asChild variant="outline">
-          <Link to={returnToGame ? "/play" : "/"}>
+          <Link to={returnToGame ? "/play" : "/"} onClick={() => playSound("select")}>
             {returnToGame ? "Back to puzzle" : "Back to menu"}
           </Link>
         </Button>

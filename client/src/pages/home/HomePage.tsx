@@ -2,8 +2,11 @@ import "./HomePage.css";
 import { Play, Terminal } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { useSound } from "@/components/sound/SoundContext";
 
 function Home({ hasPlayed }: { hasPlayed: boolean }) {
+  const { playSound } = useSound();
+
   return (
     <main className="terminal-page menu-page">
       <section className="terminal-frame" aria-labelledby="menu-title">
@@ -27,7 +30,7 @@ function Home({ hasPlayed }: { hasPlayed: boolean }) {
         </div>
         <div className="menu-controls">
           <Button asChild size="lg" className="h-12 gap-2 text-base">
-            <Link to="/play">
+            <Link to="/play" onClick={() => playSound("start")}>
               <Play size={17} fill="currentColor" aria-hidden="true" />
               {hasPlayed ? "Return to puzzle" : "Start game"}
             </Link>

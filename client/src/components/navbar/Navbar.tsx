@@ -6,8 +6,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { User, LogOut, ChevronDown, BookOpen, Trophy } from "lucide-react";
+import { User, LogOut, ChevronDown, BookOpen, Trophy, Volume2, VolumeX } from "lucide-react";
 import { Link, NavLink, useMatch } from "react-router-dom";
+import { useSound } from "@/components/sound/SoundContext";
 
 import "./Navbar.css";
 
@@ -23,6 +24,7 @@ interface NavbarProps {
 
 function Navbar({ isAuthenticated, onAuthStatus }: NavbarProps) {
   const isPlaying = useMatch("/play") !== null;
+  const { soundEnabled, toggleSound, playSound } = useSound();
   const [currentDate, setCurrentDate] = useState(() => {
     const storedDateInfo = localStorage.getItem("dateInfo");
     return storedDateInfo ? JSON.parse(storedDateInfo).formattedDate : "";
@@ -104,20 +106,30 @@ function Navbar({ isAuthenticated, onAuthStatus }: NavbarProps) {
 
   return (
     <header className="navbar">
-      <Link className="navbar-brand" to="/" aria-label="Guess the Word menu">
+      <Link className="navbar-brand" to="/" aria-label="Guess the Word menu" onClick={() => playSound("select")}>
         <span className="navbar-mark" aria-hidden="true" />
         guess the word
       </Link>
       <p className="navbar-date">{currentDate}</p>
       <nav className="navbar-actions" aria-label="Main navigation">
-        <NavLink className="navbar-link navbar-console-key" to="/how-to-play">
+        <NavLink className="navbar-link navbar-console-key" to="/how-to-play" onClick={() => playSound("select")}>
           <BookOpen size={15} aria-hidden="true" />
           How to play
         </NavLink>
-        <NavLink className="navbar-link navbar-console-key" to="/stats">
+        <NavLink className="navbar-link navbar-console-key" to="/stats" onClick={() => playSound("select")}>
           <Trophy size={15} aria-hidden="true" />
           Stats
         </NavLink>
+        <button
+          type="button"
+          className="navbar-link navbar-console-key"
+          aria-label="Game sounds"
+          aria-pressed={soundEnabled}
+          title={soundEnabled ? "Mute game sounds" : "Enable game sounds"}
+          onClick={toggleSound}
+        >
+          {soundEnabled ? <Volume2 size={17} aria-hidden="true" /> : <VolumeX size={17} aria-hidden="true" />}
+        </button>
         {showAccount ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

@@ -10,6 +10,7 @@ import {
 } from "react-router-dom";
 import { Navbar, Footer, Game, HowToPlay, PrivacyPolicy, Stats } from "./components";
 import { DarkModeProvider } from "./components/darkmodetoggle/DarkModeContext";
+import { SoundProvider } from "./components/sound/SoundContext";
 
 import HomePage from "./pages/home/HomePage";
 import LoginPage from "./pages/loginpage/LoginPage";
@@ -63,14 +64,16 @@ function App() {
   return (
     <div className="site-shell">
       <DarkModeProvider>
-        <Router>
-          <Navbar
-            isAuthenticated={isAuthenticated}
-            onAuthStatus={setIsAuthenticated}
-          />
-          <GameRoutes isAuthenticated={isAuthenticated} />
-          <Footer />
-        </Router>
+        <SoundProvider>
+          <Router>
+            <Navbar
+              isAuthenticated={isAuthenticated}
+              onAuthStatus={setIsAuthenticated}
+            />
+            <GameRoutes isAuthenticated={isAuthenticated} />
+            <Footer />
+          </Router>
+        </SoundProvider>
       </DarkModeProvider>
     </div>
   );
