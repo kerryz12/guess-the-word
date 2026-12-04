@@ -6,7 +6,6 @@
 .game-header h1 {
   font-size: clamp(2.625rem, 6.5vw, 4.5rem);
   font-weight: 600;
-  letter-spacing: -0.055em;
   line-height: 0.95;
 }
 
@@ -34,7 +33,7 @@
   align-items: center;
   gap: 0.625rem;
   color: hsl(var(--muted-foreground));
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -332,7 +331,7 @@
   justify-self: center;
   padding-bottom: 0.375rem;
   color: hsl(var(--muted-foreground));
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -388,7 +387,7 @@
 
 .guess-feedback {
   color: hsl(var(--muted-foreground));
-  font-size: 1rem;
+  font-size: 1.125rem;
 }
 
 .guess-feedback[data-error="true"] {
@@ -424,14 +423,14 @@
 
 .game-metric dt {
   color: hsl(var(--muted-foreground));
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .game-metric dd {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
   line-height: 1.4;
@@ -474,7 +473,7 @@
 
 .game-result > span {
   color: hsl(var(--muted-foreground));
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;

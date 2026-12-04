@@ -5,12 +5,12 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Pixelify Sans"', "system-ui", "sans-serif"],
+        sans: ["Tiny5", "system-ui", "sans-serif"],
       },
       fontSize: {
-        xs: ["0.875rem", "1.25rem"],
-        sm: ["1rem", "1.375rem"],
-        base: ["1.125rem", "1.625rem"],
+        xs: ["1rem", "1.375rem"],
+        sm: ["1.125rem", "1.5rem"],
+        base: ["1.25rem", "1.75rem"],
       },
       borderRadius: {
         lg: "var(--radius)",
