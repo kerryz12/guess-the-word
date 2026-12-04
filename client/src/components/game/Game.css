@@ -82,15 +82,17 @@
 }
 
 .game-screen {
-  --background: 0 0% 10%;
+  --background: 150 16% 8%;
   --foreground: 0 0% 97%;
-  --primary: 0 0% 96%;
-  --primary-foreground: 0 0% 10%;
-  --accent: 0 0% 22%;
-  --accent-foreground: 0 0% 97%;
-  --muted-foreground: 0 0% 75%;
-  --input: 0 0% 46%;
-  --ring: 0 0% 85%;
+  --accent: 151 22% 16%;
+  --accent-foreground: 144 76% 87%;
+  --muted-foreground: 146 11% 69%;
+  --ring: 144 70% 76%;
+  --phosphor: 144 70% 76%;
+  --terminal-error: 34 90% 77%;
+  background:
+    repeating-linear-gradient(transparent 0 3px, hsl(var(--phosphor) / 0.035) 3px 4px),
+    radial-gradient(ellipse at 50% 45%, #19261f, #0c1210 78%);
   box-shadow: inset 0 0 1.5rem #0009;
   color-scheme: dark;
   display: grid;
@@ -101,23 +103,35 @@
   container-type: inline-size;
 }
 
+.game-screen::before {
+  border-color: hsl(var(--phosphor) / 0.13);
+}
+
 .question-session {
   display: grid;
+  grid-area: 1 / 1;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 0.5rem;
+}
+
+.game-screen[data-guessing="true"] .question-session {
+  opacity: 0;
+  transform: translateY(-0.375rem);
 }
 
 .question-transcript {
   grid-area: 1 / 1;
   overflow-y: auto;
   padding: 0.5rem;
+  border-inline-start: 1px solid transparent;
+  scrollbar-color: hsl(var(--phosphor) / 0.38) transparent;
   scrollbar-width: thin;
 }
 
 .question-transcript:focus-visible {
-  outline: 1px solid hsl(var(--ring));
-  outline-offset: -1px;
+  border-inline-start-color: hsl(var(--ring));
+  outline: none;
 }
 
 .question-turns {
@@ -130,11 +144,6 @@
   gap: 0.375rem;
 }
 
-.question-turn + .question-turn {
-  padding-top: 0.875rem;
-  border-top: 1px solid #ffffff1f;
-}
-
 .question-line {
   display: grid;
   grid-template-columns: 2ch minmax(0, 1fr);
@@ -143,9 +152,52 @@
   overflow-wrap: anywhere;
 }
 
-.question-prompt,
+.question-prompt {
+  color: hsl(var(--phosphor));
+  font-weight: 600;
+}
+
+.question-answer {
+  color: #d9eddf;
+}
+
 .question-answer[data-pending="true"] {
   color: hsl(var(--muted-foreground));
+}
+
+.question-answer[data-failed="true"],
+.question-answer[data-failed="true"] .question-prompt {
+  color: hsl(var(--terminal-error));
+}
+
+.terminal-print-head {
+  position: relative;
+  text-shadow: 0 0 0.75rem hsl(var(--phosphor) / 0.46);
+}
+
+.terminal-print-head::after,
+.terminal-thinking::after {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.8em;
+  background: hsl(var(--phosphor));
+  content: "";
+}
+
+.terminal-print-head::after {
+  position: absolute;
+  inset-inline-end: -0.62em;
+  bottom: 0.19em;
+  opacity: 0.8;
+}
+
+.terminal-thinking::after {
+  margin-inline-start: 0.45em;
+  vertical-align: -0.05em;
+}
+
+.terminal-unprinted {
+  visibility: hidden;
 }
 
 .question-starter {
@@ -165,19 +217,20 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 0.875rem;
-  color: #ededed;
+  color: hsl(var(--phosphor));
   font-family: var(--font-display);
   font-size: clamp(4.5rem, 10vw, 7rem);
   font-weight: 600;
   line-height: 0.85;
-  text-shadow: 0 0 1.25rem #ffffff55;
+  text-shadow: 0 0 1.25rem hsl(var(--phosphor) / 0.33);
+  cursor: text;
 }
 
 .mystery-mark::before,
 .mystery-mark::after {
   width: clamp(1.5rem, 7vw, 4.5rem);
   height: 1px;
-  background: linear-gradient(to right, transparent, #ffffff50);
+  background: linear-gradient(to right, transparent, hsl(var(--phosphor) / 0.45));
   content: "";
 }
 
@@ -190,22 +243,151 @@
   grid-template-columns: 2ch minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 0.5rem;
-  padding: 0.625rem 0.25rem 0.125rem;
-  border-top: 1px solid #ffffff3d;
+  padding: 0.5rem 0.25rem 0;
+  border-top: 1px solid hsl(var(--phosphor) / 0.22);
+}
+
+.game-prompt:focus-within {
+  border-top-color: hsl(var(--phosphor) / 0.55);
 }
 
 .game-prompt > .question-prompt {
   justify-self: center;
+  cursor: text;
+}
+
+.question-field,
+.guess-field {
+  position: relative;
+  min-width: 0;
+}
+
+.terminal-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  caret-color: hsl(var(--phosphor));
+}
+
+.terminal-input::selection {
+  background: hsl(var(--phosphor));
+  color: hsl(var(--background));
+}
+
+.question-input {
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+
+.question-input::placeholder {
+  color: hsl(var(--muted-foreground));
+}
+
+.question-input:placeholder-shown:enabled {
+  padding-inline-start: 1.45ch;
+  caret-color: transparent;
+}
+
+.question-field:has(.question-input:placeholder-shown:enabled)::after {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  width: 0.65ch;
+  height: 1em;
+  transform: translateY(-50%);
+  background: hsl(var(--phosphor));
+  box-shadow: 0 0 0.625rem hsl(var(--phosphor) / 0.4);
+  pointer-events: none;
+  content: "";
+}
+
+.terminal-action {
+  color: hsl(var(--phosphor));
+}
+
+.guess-entry {
+  display: grid;
+  grid-area: 1 / 1;
+  grid-template-rows: 1fr auto 1fr;
+  justify-self: center;
+  width: min(100%, 33rem);
+  text-align: center;
+}
+
+.guess-label {
+  align-self: end;
+  justify-self: center;
+  padding-bottom: 0.375rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: text;
+}
+
+.guess-entry:has(.guess-input:focus) .guess-label {
+  color: hsl(var(--phosphor));
+}
+
+.guess-field::before,
+.guess-field::after {
+  position: absolute;
+  top: 50%;
+  width: clamp(1rem, 8cqi, 4rem);
+  height: 2px;
+  background: repeating-linear-gradient(90deg, hsl(var(--phosphor)) 0 0.625rem, transparent 0.625rem 0.875rem);
+  opacity: 0.45;
+  pointer-events: none;
+  content: "";
+}
+
+.guess-field::before {
+  inset-inline-start: 0;
+}
+
+.guess-field::after {
+  inset-inline-end: 0;
+  transform: scaleX(-1);
+}
+
+.guess-input {
+  height: clamp(3.5rem, 14cqi, 6rem);
+  padding-inline: clamp(1.5rem, 11cqi, 5.25rem);
+  color: hsl(var(--phosphor));
+  font-size: clamp(1rem, calc(112cqi / var(--word-length)), 4.75rem);
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 0 1.125rem hsl(var(--phosphor) / 0.32);
+}
+
+.guess-input::placeholder {
+  color: hsl(var(--phosphor));
+  opacity: 0.65;
+}
+
+.guess-input:placeholder-shown {
+  font-family: var(--font-display);
+}
+
+.guess-actions {
+  display: grid;
+  justify-items: center;
+  align-content: start;
 }
 
 .guess-feedback {
-  grid-column: 2 / -1;
   color: hsl(var(--muted-foreground));
   font-size: 0.875rem;
 }
 
-.guess-feedback:not(:empty) {
-  margin-block: 0.375rem 0.125rem;
+.guess-feedback[data-error="true"] {
+  color: hsl(var(--terminal-error));
 }
 
 .game-terminal-controls {
@@ -254,6 +436,13 @@
   background: hsl(var(--card));
 }
 
+.prompt-switch kbd {
+  padding: 0 0.3rem;
+  border: 1px solid hsl(var(--bezel-line));
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+}
+
 .game-result {
   align-self: center;
   display: grid;
@@ -277,13 +466,14 @@
 
 .solved-word {
   min-width: 0;
+  color: hsl(var(--phosphor));
   font-family: var(--font-display);
   font-size: clamp(1.25rem, 9vw, 6.75rem);
   font-size: clamp(1.25rem, calc(135cqi / var(--word-length)), 6.75rem);
   font-weight: 600;
   line-height: 0.95;
   overflow-wrap: anywhere;
-  text-shadow: 0 0 1.25rem #ffffff65;
+  text-shadow: 0 0 1.25rem hsl(var(--phosphor) / 0.4);
 }
 
 @media (max-width: 34rem) {
@@ -331,9 +521,40 @@
   .game-prompt button svg {
     display: none;
   }
+
+  .prompt-switch kbd {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .question-session {
+    transition: opacity 0.24s ease, transform 0.24s ease;
+  }
+
+  .guess-entry {
+    animation: guess-entry-fade 0.32s 0.1s ease both;
+  }
+
+  .question-field:has(.question-input:placeholder-shown:enabled)::after,
+  .terminal-thinking::after {
+    animation: terminal-blink 1.1s step-end infinite;
+  }
+
+  .guess-field[data-empty="true"]::before,
+  .guess-field[data-empty="true"]::after {
+    animation: terminal-blink 1.4s step-end infinite;
+  }
+
+  @keyframes terminal-blink {
+    50% { opacity: 0.12; }
+  }
+
+  @keyframes guess-entry-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
   .game-screen[data-revealing="true"]::after {
     position: absolute;
     inset-inline: 0;
