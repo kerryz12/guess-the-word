@@ -26,7 +26,7 @@ const HowToPlay = ({ returnToGame }: { returnToGame: boolean }) => {
         <div className="terminal-page-body">
           <div className="manual-step">
             <h3><MessageSquare size={18} aria-hidden="true" /> Ask a yes/no question</h3>
-            <p>Use the replies to narrow down the mystery word. The AI answers best when you ask one clear question at a time.</p>
+            <p>Type one yes/no question at a time and press <strong>Ask</strong>. Use the replies to narrow down the mystery word.</p>
             <div className="crt-display manual-example">
               <p><span aria-hidden="true">&gt;</span> Can you hold it?</p>
               <p><span aria-hidden="true">&lt;</span> Yes.</p>
@@ -34,8 +34,11 @@ const HowToPlay = ({ returnToGame }: { returnToGame: boolean }) => {
           </div>
 
           <div className="manual-step">
-            <h3><Keyboard size={18} aria-hidden="true" /> Make a guess</h3>
-            <p>Enter the word when you think you know it. Try to solve it in as few guesses or as little time as possible.</p>
+            <h3><Keyboard size={18} aria-hidden="true" /> Guess the mystery word</h3>
+            <p>
+              Choose <strong>Make your guess</strong>, type the word, then press <strong>Submit guess</strong>.
+              A wrong guess clears the field so you can try again. Choose <strong>Ask instead</strong> to return to your clues.
+            </p>
           </div>
 
           <div className="manual-footer">

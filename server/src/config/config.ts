@@ -9,6 +9,6 @@ export const config = {
   groqApiUrl: "https://api.groq.com/openai/v1/chat/completions",
   geminiApiKey: process.env.GEMINI_API_KEY?.trim(),
   geminiApiUrl:
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent",
   wordsFilePath: path.join(__dirname, "../../src/words.json"),
 };

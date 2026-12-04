@@ -10,6 +10,10 @@ type QuestionTurn = {
 };
 
 const questionError = "Couldn't get a reply. Try asking again.";
+const guessFeedbackMessages = {
+  incorrect: "Incorrect guess. Try another word.",
+  error: "Couldn't check your guess. Try again.",
+};
 
 function TerminalOutput({ reply, startedAt }: { reply: string; startedAt?: number }) {
   const characters = useMemo(() => Array.from(reply), [reply]);
@@ -73,7 +77,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
   const [latestOutput, setLatestOutput] = useState<{ turn: QuestionTurn; startedAt: number }>();
   const [pendingQuestion, setPendingQuestion] = useState("");
   const [guess, setGuess] = useState("");
-  const [guessFeedback, setGuessFeedback] = useState("");
+  const [guessFeedback, setGuessFeedback] = useState<keyof typeof guessFeedbackMessages>();
   const [guesses, setGuesses] = useState(0);
   const [time, setTime] = useState(0);
   const [isGameOver, setIsGameOver] = useState(false);
@@ -109,7 +113,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
     guessRequest.current = null;
     setGuessMode(false);
     setIsGuessPending(false);
-    setGuessFeedback("");
+    setGuessFeedback(undefined);
   }, []);
 
   const resetGame = useCallback(() => {
@@ -305,7 +309,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
     const request = new AbortController();
     guessRequest.current = request;
     setIsGuessPending(true);
-    setGuessFeedback("");
+    setGuessFeedback(undefined);
     guessInput.current?.focus({ preventScroll: true });
 
     try {
@@ -333,14 +337,14 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
         setGuess("");
         updateUserStats(guesses + 1);
       } else {
-        setGuessFeedback("Incorrect guess. Try another word.");
+        setGuess("");
+        setGuessFeedback("incorrect");
         guessInput.current?.focus({ preventScroll: true });
-        guessInput.current?.select();
       }
     } catch (error) {
       if (!request.signal.aborted) {
         console.error("Error checking a guess:", error);
-        setGuessFeedback("Couldn't check your guess. Try again.");
+        setGuessFeedback("error");
         guessInput.current?.focus({ preventScroll: true });
       }
     } finally {
@@ -433,6 +437,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
         <div
           className="crt-display game-screen"
           data-guessing={guessMode}
+          data-incorrect={guessFeedback === "incorrect"}
           data-revealing={showResult && animateReveal}
         >
           {showResult ? (
@@ -546,7 +551,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
                   value={guess}
                   onChange={(event) => {
                     setGuess(event.target.value);
-                    setGuessFeedback("");
+                    setGuessFeedback(undefined);
                   }}
                   readOnly={isGuessPending}
                   enterKeyHint="done"
@@ -562,7 +567,7 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
                   <CornerDownLeft size={16} aria-hidden="true" />
                 </Button>
                 <p id="guess-feedback" className="guess-feedback" role="status" data-error={!!guessFeedback}>
-                  {isGuessPending ? "Checking guess…" : guessFeedback}
+                  {isGuessPending ? "Checking guess…" : guessFeedback && guessFeedbackMessages[guessFeedback]}
                 </p>
               </div>
             </form>
@@ -596,14 +601,14 @@ const Game = ({ isPlaying }: { isPlaying: boolean }) => {
           ) : (
             <Button
               type="button"
-              variant="outline"
-              className="prompt-switch h-11 gap-2"
+              variant={guessMode ? "outline" : "default"}
+              className={guessMode ? "prompt-switch h-11 gap-2" : "guess-cta h-11 gap-2"}
               disabled={!canUsePrompt}
               onClick={switchPrompt}
               aria-keyshortcuts={guessMode ? "Escape" : undefined}
             >
               {guessMode ? <kbd aria-hidden="true">Esc</kbd> : <Keyboard size={17} aria-hidden="true" />}
-              {guessMode ? "Ask instead" : "Guess word"}
+              {guessMode ? "Ask instead" : "Make your guess"}
             </Button>
           )}
         </footer>

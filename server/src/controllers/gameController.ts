@@ -163,6 +163,8 @@ function createQuestionHandler(
       if (axios.isAxiosError(error)) {
         console.error(`${provider} API error:`, {
           status: error.response?.status,
+          upstreamStatus: error.response?.data?.error?.status,
+          code: error.code,
           message: error.message,
         });
       } else {

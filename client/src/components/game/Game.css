@@ -107,6 +107,18 @@
   border-color: hsl(var(--phosphor) / 0.13);
 }
 
+.game-screen[data-incorrect="true"] {
+  --terminal-error: 0 92% 80%;
+}
+
+.game-screen[data-incorrect="true"]::before {
+  border-color: hsl(var(--terminal-error) / 0.45);
+}
+
+.game-screen[data-incorrect="true"] .guess-field {
+  --phosphor: var(--terminal-error);
+}
+
 .question-session {
   display: grid;
   grid-area: 1 / 1;
@@ -432,6 +444,17 @@
   line-height: 1.4;
 }
 
+.guess-cta {
+  --primary: 153 48% 25%;
+  --primary-foreground: 144 65% 94%;
+  --input: 153 35% 35%;
+}
+
+.dark .guess-cta {
+  --primary: 144 66% 75%;
+  --primary-foreground: 153 48% 14%;
+}
+
 .prompt-switch {
   background: hsl(var(--card));
 }
@@ -553,6 +576,23 @@
   @keyframes guess-entry-fade {
     from { opacity: 0; }
     to { opacity: 1; }
+  }
+
+  .game-screen[data-incorrect="true"]::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background:
+      repeating-linear-gradient(transparent 0 3px, #ff55552b 3px 4px),
+      radial-gradient(ellipse at center, #ec292945, #8a111160);
+    pointer-events: none;
+    animation: guess-error-flash 0.48s ease-out both;
+    content: "";
+  }
+
+  @keyframes guess-error-flash {
+    from { opacity: 1; }
+    to { opacity: 0; }
   }
 
   .game-screen[data-revealing="true"]::after {
